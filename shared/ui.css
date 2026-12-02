@@ -1046,3 +1046,92 @@
     }
     .path-mod-pdfworkspace .pdfworkspace-overview-table .pdfworkspace-col-count { text-align: left; }
 }
+
+/* Document tabs stay in one row; fixed controls make hidden documents discoverable. */
+.pdfworkspace-documentnavigation {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+    margin: 1.35rem 0 .75rem;
+}
+.pdfworkspace-documentnavigation [hidden] { display: none !important; }
+.pdfworkspace-documentrail {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: .25rem;
+    min-width: 0;
+}
+.pdfworkspace-documentrail .pdfworkspace-documenttabs {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: .25rem;
+    scroll-padding-inline: .25rem;
+    overscroll-behavior-x: contain;
+}
+.pdfworkspace-documentrail .pdfworkspace-documenttab { max-width: min(18rem, 100%); }
+.pdfworkspace-document-scroll { flex: 0 0 auto; padding: .45rem .55rem; }
+.pdfworkspace-document-scroll:dir(rtl) .fa { transform: rotate(180deg); }
+.pdfworkspace-documentpicker-controls { display: flex; align-items: center; gap: .25rem; flex: 0 0 auto; }
+.pdfworkspace-documentpicker { position: relative; }
+.pdfworkspace-documentpicker > summary { white-space: nowrap; list-style: none; }
+.pdfworkspace-documentpicker > summary::-webkit-details-marker { display: none; }
+.pdfworkspace-documentpicker > summary::after {
+    display: inline-block;
+    margin-inline-start: .5rem;
+    vertical-align: .15em;
+    content: '';
+    border-top: .3em solid;
+    border-inline: .3em solid transparent;
+}
+.pdfworkspace-documentpicker-panel {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + .25rem);
+    z-index: 1010;
+    width: 26rem;
+    max-width: calc(100vw - 3rem);
+    padding: .75rem;
+    border: 1px solid var(--bs-border-color, #d8d5e0);
+    border-radius: .5rem;
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #403b50);
+}
+.pdfworkspace-documentpicker-panel label { margin-bottom: .5rem; }
+.pdfworkspace-documentpicker-upwards .pdfworkspace-documentpicker-panel {
+    top: auto;
+    bottom: calc(100% + .25rem);
+}
+.pdfworkspace-documentpicker-panel input { margin-top: .25rem; width: 100%; }
+.pdfworkspace-documentsearch-status { margin-bottom: .4rem; font-size: .875rem; }
+.pdfworkspace-documentchoices {
+    max-height: min(22rem, 50vh);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+}
+.pdfworkspace-documentchoice {
+    display: flex;
+    align-items: baseline;
+    padding: .5rem;
+    border-radius: .25rem;
+    color: inherit;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+.pdfworkspace-documentchoice [data-document-choice-title] { min-width: 0; }
+.pdfworkspace-documentchoice:hover { background: var(--bs-tertiary-bg, #f1f0f5); color: inherit; }
+.pdfworkspace-documentchoice.is-active { background: #493578; color: #fff; }
+.pdfworkspace-documentnavigation :is(summary, button, a):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+@media (max-width: 767.98px) {
+    .pdfworkspace-documentnavigation { flex-wrap: wrap; }
+    .pdfworkspace-documentrail { flex-basis: 100%; }
+    .pdfworkspace-documentpicker-controls { width: 100%; }
+    .pdfworkspace-documentpicker { flex: 1 1 0; min-width: 0; }
+    .pdfworkspace-documentpicker > summary { display: block; }
+    .pdfworkspace-documentpicker-panel { width: 100%; max-width: 100%; }
+}

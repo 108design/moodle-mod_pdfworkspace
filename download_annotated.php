@@ -32,6 +32,7 @@ $course = get_course($cm->course);
 require_course_login($course, true, $cm);
 $context = context_module::instance($cm->id);
 require_capability('mod/pdfworkspace:view', $context);
+\mod_pdfworkspace\local\lecturer_access::require_open($context);
 if (!pdfworkspace_can_download_combined($activity, $context)) {
     throw new required_capability_exception($context, 'mod/pdfworkspace:printcomments', 'nopermissions', '');
 }

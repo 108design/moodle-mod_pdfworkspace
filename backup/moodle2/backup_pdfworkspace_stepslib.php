@@ -58,7 +58,7 @@ class backup_pdfworkspace_activity_structure_step extends backup_activity_struct
             'name', 'intro', 'introformat', 'usevotes', 'useprint', 'useprintcomments', 'usecombineddownload',
             'use_studenttextbox', 'use_studentdrawing', 'useworkspacedownload', 'useworkspacecomments',
             'useprivatecomments', 'useprotectedcomments', 'studentaudiences', 'staffaudiences',
-            'studentdefaultaudience', 'staffdefaultaudience',
+            'studentdefaultaudience', 'staffdefaultaudience', 'lecturerenabled', 'otherlectureraccess',
             'timecreated', 'timemodified'));
 
             $documents = new backup_nested_element('documents');
@@ -82,6 +82,15 @@ class backup_pdfworkspace_activity_structure_step extends backup_activity_struct
                     $reports = new backup_nested_element('reports');
                     $report = new backup_nested_element('report', array('id'), array('courseid', 'pdfworkspaceid', 'message',
                         'userid', 'timecreated', 'seen'));
+
+        $lecturers = new backup_nested_element('lecturers');
+        $lecturer = new backup_nested_element('lecturer', ['id'], ['userid']);
+        $pdfworkspace->add_child($lecturers);
+        $lecturers->add_child($lecturer);
+        if ($userinfo) {
+            $lecturer->set_source_table('pdfworkspace_lecturers', ['pdfworkspaceid' => backup::VAR_PARENTID]);
+        }
+        $lecturer->annotate_ids('user', 'userid');
 
         // 3. Build the tree (mind the right order!)
         $pdfworkspace->add_child($documents);

@@ -53,6 +53,7 @@ require_course_login($course, true, $cm);
 
 $context = context_module::instance($cm->id);
 require_capability('mod/pdfworkspace:view', $context);
+\mod_pdfworkspace\local\lecturer_access::require_open($context);
 
 // Apply filters, e.g. multilang.
 $rawname = $pdfworkspace->name;
@@ -74,6 +75,16 @@ if ($canmanage && count($pending) > count($processing)) {
     $notices .= $OUTPUT->notification(get_string('restrictedprocessingfailed', 'pdfworkspace', $link), 'warning', false);
 }
 $files = $fs->get_area_files($context->id, 'mod_pdfworkspace', 'content', 0, 'sortorder DESC, id ASC', false);
+if (!$documents && \mod_pdfworkspace\local\lecturer_access::can_manage_documents($context)) {
+    $PAGE->set_url('/mod/pdfworkspace/view.php', ['id' => $cm->id]);
+    $PAGE->set_heading($course->fullname);
+    echo $OUTPUT->header();
+    echo $notices;
+    echo html_writer::div($OUTPUT->single_button(new moodle_url('/mod/pdfworkspace/documents.php', ['id' => $cm->id]),
+        get_string('managedocuments', 'pdfworkspace'), 'get'), 'mb-4');
+    echo $OUTPUT->footer();
+    exit;
+}
 if (!$documents) {
     if ($notices !== '') {
         $PAGE->set_url('/mod/pdfworkspace/view.php', ['id' => $cm->id]);
@@ -85,7 +96,7 @@ if (!$documents) {
     die;
 }
 $selectedid = $requestedpreview;
-if (!$selectedid && $annoid) {
+if (!$selectedid && $annoid && \mod_pdfworkspace\local\lecturer_access::can_discuss($context)) {
     $selectedid = (int)$DB->get_field('pdfworkspace_annotations', 'documentid',
         ['id' => $annoid, 'pdfworkspaceid' => $pdfworkspace->id]);
 }
@@ -122,8 +133,9 @@ $PAGE->set_heading($course->fullname);
 
 // Display course name, navigation bar at the very top and "Dashboard->...->..." bar.
 $PAGE->requires->css(new moodle_url('/mod/pdfworkspace/shared/viewer.css', ['v' => '2026092809.2']));
-$PAGE->requires->css(new moodle_url('/mod/pdfworkspace/shared/ui.css', ['v' => '2026111909']));
+$PAGE->requires->css(new moodle_url('/mod/pdfworkspace/shared/ui.css', ['v' => '20261202-document-navigation']));
 $PAGE->requires->js_call_amd('mod_pdfworkspace/tooltips', 'init');
+$PAGE->requires->js_call_amd('mod_pdfworkspace/document_navigation', 'init');
 echo $OUTPUT->header();
 echo $notices;
 
@@ -136,7 +148,15 @@ if ($CFG->version < 2022041900) {
     echo $OUTPUT->activity_information($cminfo, $completiondetails, $activitydates);
 }
 
-require_once($CFG->dirroot . '/mod/pdfworkspace/controller.php');
+if (\mod_pdfworkspace\local\lecturer_access::can_manage_documents($context)) {
+    echo html_writer::div($OUTPUT->single_button(new moodle_url('/mod/pdfworkspace/documents.php', ['id' => $cm->id]),
+        get_string('managedocuments', 'pdfworkspace'), 'get'), 'mb-4');
+}
+if (\mod_pdfworkspace\local\lecturer_access::documents_only($context)) {
+    echo \mod_pdfworkspace\local\document_reader::render($pdfworkspace, $context, $documents, $selectedid);
+} else {
+    require_once($CFG->dirroot . '/mod/pdfworkspace/controller.php');
+}
 
 // Display navigation and settings bars on the left as well as the footer.
 echo $OUTPUT->footer();

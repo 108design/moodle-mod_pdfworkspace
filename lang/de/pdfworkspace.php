@@ -720,3 +720,72 @@ $string['restrictedremovepending'] = 'Diesen Upload beim Speichern entfernen';
 $string['restrictedrendertask'] = 'Geschützte PDF aufbereiten';
 $string['restrictedrendertimeout'] = 'Die Umwandlung hat zu lange gedauert. Teilen Sie das Dokument in kleinere PDFs auf.';
 $string['restrictedrenderunavailable'] = 'Moodle konnte diesen Upload nicht fertig verarbeiten. Bitten Sie die Website-Administration, das Aufgabenprotokoll zu prüfen.';
+
+$string['lecturerenabled'] = 'Zugriff nach Zuständigkeit beschränken';
+
+$string['lecturerenabled_help'] = 'Aktivieren Sie diese Einstellung, um die gewählte Zugriffsbeschränkung auf Personen mit den betreffenden Kursrollen anzuwenden, die diesem Workspace nicht zugewiesen sind. Die Zuweisung einer zuständigen Person ist optional. Ohne Zuweisung gilt die gewählte Beschränkung für alle Personen mit diesen Rollen. Der Teilnehmerzugriff bleibt erhalten. Die Kursverwaltung kann den Workspace weiterhin verwalten.';
+
+$string['assignedlecturers'] = 'Zugewiesene Personen';
+
+$string['assignedlecturers_help'] = 'Wählen Sie bei Bedarf eine oder mehrere aktive Personen dieses Kurses mit einer der im Feldlabel genannten Rollen. Sie können Dokumente pflegen und an den erlaubten Unterhaltungen teilnehmen, ohne Kursbearbeitungsrechte zu benötigen. Lassen Sie die Auswahl leer, um „Kein Zugriff“ oder „Nur Dokumente“ auf alle Personen mit diesen Rollen anzuwenden. Persönliche private Notizen bleiben privat.';
+
+$string['otherlectureraccess'] = 'Zugriff weiterer Personen mit diesen Rollen';
+
+$string['otherlectureraccess_help'] = '„Kein Zugriff“ lässt den Workspace in der Kursansicht stehen, verhindert aber das Öffnen durch weitere Personen mit diesen Rollen. „Nur Dokumente“ zeigt die Dokumentinhalte ohne Markierungen, Fragen, Kommentare oder Gesprächsanhänge. Zugewiesene Personen und die Kursverwaltung behalten ihren Zugriff.';
+
+$string['lecturernoaccess'] = 'Kein Zugriff';
+
+$string['lecturerdocuments'] = 'Nur Dokumente';
+
+$string['lectureraccessdenied'] = 'Dieser Workspace steht seinen zugewiesenen Personen zur Verfügung. Wenden Sie sich an die Kursverwaltung, wenn Sie Zugriff benötigen.';
+
+$string['lecturerdocumentsonly'] = 'Sie können die Dokumente dieses Workspaces ansehen. Markierungen und Unterhaltungen stehen den zugewiesenen Personen und berechtigten Teilnehmer/innen zur Verfügung.';
+
+$string['lectureraccessinvalid'] = 'Wählen Sie für weitere Personen mit diesen Rollen „Kein Zugriff“ oder „Nur Dokumente“.';
+
+
+$string['lecturersinvalid'] = 'Wählen Sie aktive Personen dieses Kurses mit einer zulässigen Rolle.';
+
+$string['managedocuments'] = 'Dokumente verwalten';
+
+$string['lecturerdocumenthelp'] = 'Fügen Sie PDFs hinzu oder entfernen Sie PDFs ohne Markierungen. PDFs mit Markierungen können hier weder ersetzt noch entfernt werden. Um eine PDF ohne Markierungen zu ersetzen, wählen Sie diese zum Entfernen aus und laden Sie vor dem Speichern die neue Datei hoch. Einstellungen und Zuständigkeiten verwaltet die Kursverwaltung.';
+
+$string['lecturerprotectuploads'] = 'Hochgeladene PDFs schützen';
+
+$string['lecturerprotectuploads_help'] = 'Der Schutz gilt für alle PDFs dieses Uploads. Geschützte PDFs werden im Hintergrund aufbereitet und als Seitenbilder angezeigt. Bestehende Dokumente behalten ihren Schutz. Die PDF-Verarbeitung auf dem Server muss verfügbar sein.';
+
+$string['pdfworkspace:lecturer'] = 'Für Workspace-Zuständigkeiten und beschränkten Zugriff berücksichtigt werden';
+
+$string['pdfworkspace:managelecturers'] = 'Workspace-Zuständigkeiten zuweisen und den Zugriff weiterer Personen einstellen';
+
+$string['privacy:metadata:lecturers'] = 'Zugewiesene Zuständigkeit innerhalb eines Workspaces.';
+
+$string['privacy:metadata:lecturers:userid'] = 'Die Person, der die Zuständigkeit zugewiesen ist.';
+
+$string['privacy:metadata:lecturers:workspaceid'] = 'Der Workspace, für den die Person zuständig ist.';
+
+$string['adminhelp_lecturers'] = 'Zuständigkeiten und Dokumentzugriff';
+
+$string['adminhelp_lecturers_help'] = 'Beschränken Sie den Zugriff mit oder ohne Zuweisung zuständiger Personen. Wählen Sie „Kein Zugriff“ oder „Nur Dokumente“ für nicht zugewiesene Personen.';
+
+$string['adminhelp_lecturers_article'] = '<p>Die zulässigen Kursrollen sind: {$a}. Die Feldlabels verwenden die Rollenbezeichnungen dieses Kurses. Aktivieren Sie „Zugriff nach Zuständigkeit beschränken“. Die Zuweisung zuständiger Personen ist optional. Bei leerer Auswahl schließt „Kein Zugriff“ alle Personen mit den beschränkten Kursrollen aus; „Nur Dokumente“ erlaubt allen Personen mit diesen Rollen die Dokumentansicht ohne Unterhaltungen. Alle zugewiesenen Personen können die Dokumente pflegen und erlaubte Unterhaltungen lesen. Persönliche private Notizen bleiben ausschließlich für die verfassende Person sichtbar.</p><p>Wählen Sie für weitere Personen mit diesen Rollen „Kein Zugriff“ oder „Nur Dokumente“. Der reine Dokumentzugriff umfasst keine Markierungen, Fragen, Kommentare, Gesprächsanhänge oder Exporte mit Unterhaltungen. Der Teilnehmerzugriff folgt den bestehenden Workspace-Regeln. Rollen mit dem Recht zur Verwaltung der Zuordnungen sind von diesen Beschränkungen ausgenommen.</p><p>Zugewiesene Personen öffnen im Workspace „Dokumente verwalten“. PDFs mit Markierungen können dort weder ersetzt noch entfernt werden. Fügen Sie für eine überarbeitete Ausgabe ein neues Dokument hinzu. Zuständigkeiten und Workspace-Einstellungen kann ausschließlich die Kursverwaltung ändern.</p>';
+
+$string['documenttitle_help'] = 'Wählen Sie die angezeigte Bezeichnung dieses Dokuments. Der ursprüngliche Dateiname bleibt erhalten.';
+
+$string['lecturerenabled_roles'] = 'Zugriff nach Zuständigkeit beschränken ({$a})';
+
+$string['assignedlecturers_roles'] = 'Zugewiesene Personen ({$a})';
+
+$string['otherlectureraccess_roles'] = 'Zugriff weiterer Personen ({$a})';
+
+$string['responsibilityrolesfallback'] = 'Zulässige Kursrollen';
+
+$string['alldocuments'] = 'Alle Dokumente ({$a})';
+$string['searchdocuments'] = 'Dokumente suchen';
+$string['documentsearchresults'] = 'Treffer: {$a}';
+$string['documentsearchnone'] = 'Keine passenden Dokumente.';
+$string['documenttabsprevious'] = 'Vorherige Dokumentreiter anzeigen';
+$string['documenttabsnext'] = 'Weitere Dokumentreiter anzeigen';
+$string['adminhelp_documentnavigation'] = 'Zwischen PDFs wechseln';
+$string['adminhelp_documentnavigation_help'] = 'Die Pfeile verschieben die Dokumentreiter. „Alle Dokumente“ öffnet eine durchsuchbare Liste mit den vollständigen Namen aller verfügbaren PDFs.';
+$string['adminhelp_documentnavigation_article'] = '<p>Die Dokumentreiter folgen der Reihenfolge im Workspace. Wenn nicht alle Reiter in die Zeile passen, erscheinen daneben Pfeile zum Verschieben. Dabei bleibt die aktuelle PDF geöffnet. Beim Öffnen eines Dokuments und bei geänderter Fensterbreite wird der aktive Reiter automatisch sichtbar.</p><p>„Alle Dokumente“ zeigt die Gesamtzahl der PDFs und öffnet die vollständige Liste. „Dokumente suchen“ filtert nach Dokumentname oder Dateiname. Ein Klick auf einen Treffer öffnet diese PDF. Escape schließt die Liste und führt den Fokus zu „Alle Dokumente“ zurück.</p><p>Die aktuelle PDF ist an beiden Stellen hervorgehoben. Ein Schloss kennzeichnet ein geschütztes Dokument. Berechtigte Personen können die Dokumentnamen weiterhin direkt an den Reitern bearbeiten.</p>';

@@ -34,7 +34,8 @@ class visibility {
     public const AUDIENCE_PUBLIC = 4;
 
     public static function is_staff($context, $userid) {
-        return has_capability('mod/pdfworkspace:viewprotectedcomments', $context, $userid);
+        return \mod_pdfworkspace\local\lecturer_access::can_discuss($context, (int)$userid)
+            && has_capability('mod/pdfworkspace:viewprotectedcomments', $context, $userid);
     }
 
     /**
@@ -78,6 +79,9 @@ class visibility {
      * @return array [audience, recipientid]
      */
     public static function new_annotation_audience($activity, $context, $userid, $requested, $recipientid) {
+        if (!\mod_pdfworkspace\local\lecturer_access::can_discuss($context, (int)$userid)) {
+            throw new \moodle_exception('lecturerdocumentsonly', 'pdfworkspace');
+        }
         $staff = self::is_staff($context, $userid);
         $allowed = self::allowed_audiences($activity, $staff);
         if (!$allowed) {
@@ -183,7 +187,7 @@ class visibility {
 
     /** Check the common audience of a regular annotation or a restricted-page drawing. */
     public static function can_view_audience($annotation, $context, $userid) {
-        if (!has_capability('mod/pdfworkspace:view', $context, $userid)) {
+        if (!\mod_pdfworkspace\local\lecturer_access::can_discuss($context, (int)$userid)) {
             return false;
         }
         $audience = isset($annotation->audience) ? $annotation->audience : 'public';

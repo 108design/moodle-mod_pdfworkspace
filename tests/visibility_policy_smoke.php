@@ -40,6 +40,14 @@ function check($actual, $expected) {
             var_export($actual, true) . ' != ' . var_export($expected, true));
     }
 }
+// This standalone audience-policy check assumes discussion access. The real workspace
+// boundary is exercised in the native lecturer_access_test and visibility_test suites.
+class pdfworkspace_smoke_lecturer_access {
+    public static function can_discuss($context, $userid): bool {
+        return true;
+    }
+}
+class_alias(pdfworkspace_smoke_lecturer_access::class, 'mod_pdfworkspace\\local\\lecturer_access');
 require_once(__DIR__ . '/../classes/visibility.php');
 
 use mod_pdfworkspace\visibility;

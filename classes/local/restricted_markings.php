@@ -51,7 +51,7 @@ final class restricted_markings {
 
     /** Check the common permission behind pins, frames and drawing tools. */
     private static function can_mark(\context_module $context): bool {
-        return !isguestuser() && has_capability('mod/pdfworkspace:view', $context)
+        return !isguestuser() && lecturer_access::can_discuss($context) && has_capability('mod/pdfworkspace:view', $context)
             && has_capability('mod/pdfworkspace:create', $context);
     }
 

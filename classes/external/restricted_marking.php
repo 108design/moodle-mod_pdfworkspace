@@ -78,6 +78,7 @@ final class restricted_marking extends external_api {
         $cm = get_coursemodule_from_id('pdfworkspace', $args['cmid'], 0, false, MUST_EXIST);
         $context = \context_module::instance($cm->id);
         self::validate_context($context);
+        \mod_pdfworkspace\local\lecturer_access::require_discussion($context);
         $activity = $DB->get_record('pdfworkspace', ['id' => $cm->instance], '*', MUST_EXIST);
         if ($args['threadid'] > 0) {
             return ['id' => $args['threadid'], 'comments' => restricted_markings::thread(

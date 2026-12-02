@@ -25,6 +25,15 @@
 defined('MOODLE_INTERNAL') || die();
 
 $capabilities = array(
+    'mod/pdfworkspace:lecturer' => [
+        'captype' => 'read', 'contextlevel' => CONTEXT_MODULE,
+        'archetypes' => ['teacher' => CAP_ALLOW, 'editingteacher' => CAP_ALLOW],
+    ],
+    'mod/pdfworkspace:managelecturers' => [
+        'captype' => 'write', 'contextlevel' => CONTEXT_MODULE,
+        'riskbitmask' => RISK_PERSONAL,
+        'archetypes' => ['manager' => CAP_ALLOW, 'editingteacher' => CAP_ALLOW],
+    ],
     'mod/pdfworkspace:downloadworkspace' => [
         'captype' => 'read',
         'contextlevel' => CONTEXT_MODULE,

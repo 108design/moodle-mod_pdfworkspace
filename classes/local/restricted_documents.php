@@ -82,7 +82,8 @@ final class restricted_documents {
     public static function queue(\context_module $context, string $title, \stored_file $upload): void {
         global $DB, $USER;
         require_capability('mod/pdfworkspace:view', $context);
-        require_capability(self::MANAGE, $context);
+        lecturer_access::require_open($context);
+        lecturer_access::require_manage_protected($context);
         $title = trim(clean_param($title, PARAM_TEXT));
         if ($title === '' || \core_text::strlen($title) > 160) {
             throw new \moodle_exception('restrictedinvalidtitle', 'mod_pdfworkspace');
@@ -171,6 +172,7 @@ final class restricted_documents {
     public static function page_urls(\context_module $context, int $activityid, int $id): array {
         global $DB;
         require_capability('mod/pdfworkspace:view', $context);
+        lecturer_access::require_open($context);
         $document = $DB->get_record(self::TABLE, ['id' => $id, 'pdfworkspaceid' => $activityid], '*', MUST_EXIST);
         $urls = [];
         for ($page = 1; $page <= $document->pagecount; $page++) {
@@ -211,7 +213,7 @@ final class restricted_documents {
      */
     public static function page_file(\context_module $context, int $activityid, int $id, string $filename): \stored_file|false {
         global $DB;
-        if (!has_capability('mod/pdfworkspace:view', $context)
+        if (!lecturer_access::can_open($context)
                 || !preg_match('/^page-([1-9][0-9]*)\.jpg$/D', $filename, $matches)) {
             return false;
         }
@@ -231,6 +233,7 @@ final class restricted_documents {
      */
     public static function original(\context_module $context, int $id): \stored_file {
         require_capability('mod/pdfworkspace:view', $context);
+        lecturer_access::require_open($context);
         require_capability(self::DOWNLOAD, $context);
         $document = self::require_document($context, $id);
         if (!$document->pagecount) {
@@ -253,7 +256,8 @@ final class restricted_documents {
     public static function remove(\context_module $context, int $id, bool $pendingonly = false): void {
         global $DB;
         require_capability('mod/pdfworkspace:view', $context);
-        require_capability(self::MANAGE, $context);
+        lecturer_access::require_open($context);
+        lecturer_access::require_manage_protected($context);
         $lock = self::lock($id);
         try {
             $document = self::require_document($context, $id);

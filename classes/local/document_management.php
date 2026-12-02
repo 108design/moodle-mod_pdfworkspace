@@ -1,0 +1,73 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle. If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Store restricted PDF originals separately from their viewable pages.
+ *
+ * @package mod_pdfworkspace
+ * @copyright 2026 Andreas Giesen <andreas@108design.com>
+ * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace mod_pdfworkspace\local;
+
+defined('MOODLE_INTERNAL') || die();
+
+/** Document-only mutations; never accepts activity settings or assignment changes. */
+final class document_management {
+    public static function save(\context_module $context, \stdClass $data): void {
+        global $DB;
+        if (!lecturer_access::can_manage_documents($context)) {
+            throw new \required_capability_exception($context, 'moodle/course:manageactivities', 'nopermissions', '');
+        }
+        $activity = lecturer_access::activity($context);
+        $lock = document_removal::lock($activity->id);
+        try {
+            $transaction = $DB->start_delegated_transaction();
+            $documents = \pdfworkspace_get_view_documents($activity->id, $context->id);
+            $remove = [];
+            foreach ($documents as $document) {
+                if (!empty($data->{'remove_' . $document->id})) {
+                    if ($DB->record_exists('pdfworkspace_annotations', ['documentid' => $document->id])) {
+                        throw new \moodle_exception('documentlocked', 'pdfworkspace');
+                    }
+                    $remove[] = (int)$document->id;
+                }
+            }
+            // Only fields owned by this form can reach the existing file service.
+            \pdfworkspace_set_mainfile((object)[
+                'id' => $activity->id, 'instance' => $activity->id, 'coursemodule' => $context->instanceid,
+                'files' => (int)($data->files ?? 0), 'protecteduploads' => empty($data->protectuploads) ? '' : '1',
+            ], $remove);
+            foreach ($documents as $document) {
+                $title = trim(clean_param($data->{'title_' . $document->id} ?? '', PARAM_TEXT));
+                if ($title !== '' && !in_array((int)$document->id, $remove, true)) {
+                    $DB->set_field('pdfworkspace_documents', 'displayname', \core_text::substr($title, 0, 80),
+                        ['id' => $document->id, 'pdfworkspaceid' => $activity->id]);
+                }
+            }
+            $DB->set_field('pdfworkspace', 'timemodified', time(), ['id' => $activity->id]);
+            $transaction->allow_commit();
+        } catch (\Throwable $exception) {
+            if (isset($transaction) && !$transaction->is_disposed()) {
+                $transaction->rollback($exception);
+            }
+            throw $exception;
+        } finally {
+            $lock->release();
+        }
+    }
+}

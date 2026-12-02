@@ -55,6 +55,7 @@ final class analyse_questions extends external_api {
         $cm = get_coursemodule_from_id('pdfworkspace', $args['cmid'], 0, false, MUST_EXIST);
         $context = \context_module::instance($cm->id);
         self::validate_context($context);
+        \mod_pdfworkspace\local\lecturer_access::require_discussion($context);
         $manager = question_analysis::available_manager($context);
         if ($manager === null) {
             return ['status' => 'unavailable', 'limited' => false, 'groups' => []];

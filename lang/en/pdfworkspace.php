@@ -747,3 +747,72 @@ $string['restrictedremovepending'] = 'Remove this upload when saving';
 $string['restrictedrendertask'] = 'Prepare a restricted PDF';
 $string['restrictedrendertimeout'] = 'Conversion took too long. Try splitting the document into smaller PDFs.';
 $string['restrictedrenderunavailable'] = 'Moodle was unable to finish processing this upload. Ask the site administrator to check the task log.';
+
+$string['lecturerenabled'] = 'Restrict access by responsibility';
+
+$string['lecturerenabled_help'] = 'Enable this setting to apply the selected access restriction to people with the relevant course roles who are not assigned to this workspace. Assigning a responsible person is optional. With no assignments, the selected restriction applies to everyone with these roles. Participant access stays unchanged. Course administrators can still manage the workspace.';
+
+$string['assignedlecturers'] = 'Assigned people';
+
+$string['assignedlecturers_help'] = 'Optionally select one or more active course members with a role shown in the label. They can maintain documents and take part in the permitted conversations without course editing rights. Leave this empty to apply "No access" or "Documents only" to everyone with these roles. Personal private notes stay private.';
+
+$string['otherlectureraccess'] = 'Access for other people with these roles';
+
+$string['otherlectureraccess_help'] = '"No access" keeps the workspace listed but prevents other people with these roles from opening it. "Documents only" shows document contents without markings, questions, comments or conversation attachments. Assigned people and course administrators keep their access.';
+
+$string['lecturernoaccess'] = 'No access';
+
+$string['lecturerdocuments'] = 'Documents only';
+
+$string['lectureraccessdenied'] = 'This workspace is available to its assigned people. Contact the course administrator if you need access.';
+
+$string['lecturerdocumentsonly'] = 'You can view the documents in this workspace. Markings and conversations are available to the assigned people and authorised participants.';
+
+$string['lectureraccessinvalid'] = 'Select "No access" or "Documents only" for other people with these roles.';
+
+
+$string['lecturersinvalid'] = 'Select active course members with an eligible role.';
+
+$string['managedocuments'] = 'Manage documents';
+
+$string['lecturerdocumenthelp'] = 'Add PDFs or remove PDFs without markings. PDFs with markings cannot be replaced or removed here. To replace a PDF without markings, select it for removal and upload its replacement before saving. Workspace settings and responsibilities are managed by the course administrator.';
+
+$string['lecturerprotectuploads'] = 'Protect uploaded PDFs';
+
+$string['lecturerprotectuploads_help'] = 'Apply protection to all PDFs in this upload. Protected PDFs are prepared in the background and shown as page images. Existing documents keep their protection. Server PDF processing must be available.';
+
+$string['pdfworkspace:lecturer'] = 'Be eligible for workspace responsibility and restricted access';
+
+$string['pdfworkspace:managelecturers'] = 'Assign workspace responsibilities and configure access for others';
+
+$string['privacy:metadata:lecturers'] = 'Responsibility assigned within a workspace.';
+
+$string['privacy:metadata:lecturers:userid'] = 'The person assigned responsibility.';
+
+$string['privacy:metadata:lecturers:workspaceid'] = 'The workspace for which the person is responsible.';
+
+$string['adminhelp_lecturers'] = 'Responsibilities and document access';
+
+$string['adminhelp_lecturers_help'] = 'Restrict access with or without assigning responsible people. Choose "No access" or "Documents only" for people who are not assigned.';
+
+$string['adminhelp_lecturers_article'] = '<p>The eligible course roles are: {$a}. The labels use role names from this course. Enable "Restrict access by responsibility". Assigning responsible people is optional. With an empty assignment, "No access" excludes everyone with the restricted course roles; "Documents only" allows everyone with these roles to view documents without conversations. All assigned people can maintain its documents and read the permitted conversations. Personal private notes remain visible only to their author.</p><p>Choose "No access" or "Documents only" for other people with these roles. Document-only access excludes markings, questions, comments, conversation attachments and exports with conversations. Participant access follows the existing workspace rules. Roles with permission to administer assignments are exempt from these restrictions.</p><p>Assigned people use "Manage documents" within the workspace. PDFs with markings cannot be replaced or removed there. Add a new document when a marked PDF needs a revised edition. Only course administrators can change responsibilities and workspace settings.</p>';
+
+$string['documenttitle_help'] = 'Choose the label shown for this document. The original filename stays unchanged.';
+
+$string['lecturerenabled_roles'] = 'Restrict access by responsibility ({$a})';
+
+$string['assignedlecturers_roles'] = 'Assigned people ({$a})';
+
+$string['otherlectureraccess_roles'] = 'Access for other people ({$a})';
+
+$string['responsibilityrolesfallback'] = 'Eligible course roles';
+
+$string['alldocuments'] = 'All documents ({$a})';
+$string['searchdocuments'] = 'Search documents';
+$string['documentsearchresults'] = 'Matches: {$a}';
+$string['documentsearchnone'] = 'No matching documents.';
+$string['documenttabsprevious'] = 'Show earlier document tabs';
+$string['documenttabsnext'] = 'Show later document tabs';
+$string['adminhelp_documentnavigation'] = 'Switching between PDFs';
+$string['adminhelp_documentnavigation_help'] = 'The arrows scroll the document tabs. "All documents" opens a searchable list with the full names of all available PDFs.';
+$string['adminhelp_documentnavigation_article'] = '<p>The document tabs follow the workspace order. When they do not all fit, arrows appear beside the row. These scroll the tabs while the current PDF stays open. The active tab is brought into view when a document opens or the available width changes.</p><p>"All documents" shows the total number of PDFs and opens the complete list. "Search documents" filters by document name or filename. Selecting a result opens that PDF. Escape closes the list and returns focus to "All documents".</p><p>The current PDF is highlighted in both places. A lock identifies a protected document. People with permission to rename documents can still edit their names beside the tabs.</p>';

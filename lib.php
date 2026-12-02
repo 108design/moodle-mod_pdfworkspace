@@ -127,7 +127,8 @@ function pdfworkspace_add_instance($data, $mform) {
     require_once("$CFG->dirroot/mod/pdfworkspace/locallib.php");
     $cmid = $data->coursemodule;
     [$catalogue, $coursefiles] = pdfworkspace_resolve_course_documents($data);
-    $transaction = ($coursefiles || !empty($data->protecteduploads)) ? $DB->start_delegated_transaction() : null;
+    $transaction = $DB->start_delegated_transaction();
+    \mod_pdfworkspace\local\lecturer_access::validate_settings($data, context_module::instance($cmid));
     $data->timemodified = time();
     pdfworkspace_set_allowed_audiences($data);
     pdfworkspace_set_display_options($data);
@@ -138,6 +139,7 @@ function pdfworkspace_add_instance($data, $mform) {
 
     // We need to use context now, so we need to make sure all needed info is already in db.
     $DB->set_field('course_modules', 'instance', $data->id, array('id' => $cmid));
+    \mod_pdfworkspace\local\lecturer_access::save_settings($data, context_module::instance($cmid));
     pdfworkspace_set_mainfile($data, [], $coursefiles);
 
     $completiontimeexpected = !empty($data->completionexpected) ? $data->completionexpected : null;
@@ -161,6 +163,7 @@ function pdfworkspace_update_instance($data, $mform) {
     require_once("$CFG->libdir/resourcelib.php");
     require_once("$CFG->dirroot/mod/pdfworkspace/locallib.php");
     [$catalogue, $coursefiles] = pdfworkspace_resolve_course_documents($data);
+    \mod_pdfworkspace\local\lecturer_access::validate_settings($data, context_module::instance($data->coursemodule));
     $data->timemodified = time();
     pdfworkspace_set_allowed_audiences($data);
     $removedocumentids = [];
@@ -185,9 +188,9 @@ function pdfworkspace_update_instance($data, $mform) {
     $lock = \mod_pdfworkspace\local\document_removal::lock($data->id);
     $transaction = null;
     try {
-        $transaction = ($coursefiles || $removedocumentids || !empty($data->removepending) || !empty($data->protecteduploads))
-            ? $DB->start_delegated_transaction() : null;
+        $transaction = $DB->start_delegated_transaction();
         $DB->update_record('pdfworkspace', $data);
+        \mod_pdfworkspace\local\lecturer_access::save_settings($data, context_module::instance($data->coursemodule));
         pdfworkspace_set_mainfile($data, $removedocumentids, $coursefiles, $removalconfirmations);
         pdfworkspace_save_workspace_selection($data);
 
@@ -264,6 +267,7 @@ function pdfworkspace_inplace_editable($itemtype, $itemid, $newvalue) {
     $cm = get_coursemodule_from_instance('pdfworkspace', $activity->id, $activity->course, false, MUST_EXIST);
     $context = context_module::instance($cm->id);
     \core_external\external_api::validate_context($context);
+    \mod_pdfworkspace\local\lecturer_access::require_discussion($context);
     require_capability('moodle/course:manageactivities', $context);
     if (!empty($document->restrictedid)) {
         require_capability(\mod_pdfworkspace\local\restricted_documents::MANAGE, $context);
@@ -351,6 +355,7 @@ function pdfworkspace_delete_instance($id) {
     }
 
     // 4. Delete the annotator itself.
+    $DB->delete_records('pdfworkspace_lecturers', ['pdfworkspaceid' => $id]);
     if (!$DB->delete_records('pdfworkspace', array('id' => $id)) == 1) {
         return false;
     }
@@ -439,7 +444,9 @@ function pdfworkspace_get_file_areas($course, $cm, $context) {
 function pdfworkspace_get_file_info($browser, $areas, $course, $cm, $context, $filearea, $itemid, $filepath, $filename) {
     global $CFG;
 
-    if (!has_capability('moodle/course:managefiles', $context)) {
+    if (!\mod_pdfworkspace\local\lecturer_access::can_open($context)
+            || ($filearea === 'post' && !\mod_pdfworkspace\local\lecturer_access::can_discuss($context))
+            || !has_capability('moodle/course:managefiles', $context)) {
         // Students can not peak here!
         return null;
     }
@@ -491,7 +498,7 @@ function pdfworkspace_pluginfile($course, $cm, $context, $filearea, $args, $forc
     }
 
     require_course_login($course, true, $cm);
-    if (!has_capability('mod/pdfworkspace:view', $context)) {
+    if (!\mod_pdfworkspace\local\lecturer_access::can_open($context)) {
         return false;
     }
 
@@ -599,6 +606,9 @@ function pdfworkspace_export_contents($cm, $baseurl) {
     global $CFG, $DB;
     $contents = array();
     $context = context_module::instance($cm->id);
+    if (!\mod_pdfworkspace\local\lecturer_access::can_open($context)) {
+        return $contents;
+    }
     $pdfworkspace = $DB->get_record('pdfworkspace', array('id' => $cm->instance), '*', MUST_EXIST);
     if ($pdfworkspace->useprint == 1) {
         $fs = get_file_storage();
@@ -697,6 +707,9 @@ function pdfworkspace_view($pdfworkspace, $course, $cm, $context) {
  * @since Moodle 3.2
  */
 function pdfworkspace_check_updates_since(cm_info $cm, $from, $filter = array()) {
+    if (!\mod_pdfworkspace\local\lecturer_access::can_open(context_module::instance($cm->id))) {
+        return (object)[];
+    }
     $updates = course_check_module_updates_since($cm, $from, array('content'), $filter);
     return $updates;
 }

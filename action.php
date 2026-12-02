@@ -50,6 +50,7 @@ $context = context_module::instance($cm->id);
 
 require_course_login($pdfworkspace->course, true, $cm);
 require_capability('mod/pdfworkspace:view', $context);
+\mod_pdfworkspace\local\lecturer_access::require_discussion($context);
 require_sesskey();
 
 if (in_array($action, ['create', 'addComment', 'editComment', 'voteComment', 'subscribeQuestion'], true)) {

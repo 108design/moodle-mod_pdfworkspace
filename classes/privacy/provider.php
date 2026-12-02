@@ -60,6 +60,11 @@ class provider implements
      */
     public static function get_metadata(collection $collection): collection {
 
+        $collection->add_database_table('pdfworkspace_lecturers', [
+            'pdfworkspaceid' => 'privacy:metadata:lecturers:workspaceid',
+            'userid' => 'privacy:metadata:lecturers:userid',
+        ], 'privacy:metadata:lecturers');
+
         // 1. Indicating that you store content in a Moodle subsystem.
         // 1.1 Files uploaded by users are saved.
         $collection->add_subsystem_link(
@@ -182,6 +187,11 @@ class provider implements
             ['contextlevel' => CONTEXT_MODULE, 'modname' => 'pdfworkspace', 'author' => $userid,
                 'recipient' => $userid, 'commenter' => $userid]);
 
+        $contextlist->add_from_sql("SELECT ctx.id FROM {context} ctx
+            JOIN {course_modules} cm ON cm.id = ctx.instanceid AND ctx.contextlevel = :level
+            JOIN {modules} m ON m.id = cm.module AND m.name = :module
+            JOIN {pdfworkspace_lecturers} l ON l.pdfworkspaceid = cm.instance
+            WHERE l.userid = :userid", ['level' => CONTEXT_MODULE, 'module' => 'pdfworkspace', 'userid' => $userid]);
         return $contextlist;
     }
 
@@ -227,6 +237,10 @@ class provider implements
 
             $context = \context::instance_by_id($mappings[$pdfworkspace->id]);
 
+            if ($DB->record_exists('pdfworkspace_lecturers', ['pdfworkspaceid' => $pdfworkspace->id, 'userid' => $userid])) {
+                writer::with_context($context)->export_data([get_string('assignedlecturers', 'pdfworkspace')],
+                    (object)['assigned' => true]);
+            }
             // Get all questions asked by this user.
             $sql1 = "SELECT c.content, c.timecreated, c.visibility, d.filename AS documentname
                     FROM {pdfworkspace_comments} c
@@ -336,6 +350,8 @@ class provider implements
             \mod_pdfworkspace\local\restricted_markings::delete_document($document->id);
         }
 
+        $DB->delete_records('pdfworkspace_lecturers', ['pdfworkspaceid' => $cm->instance]);
+
         // 1. Delete all reports of comments in this annotator.
         $DB->delete_records('pdfworkspace_reports', ['pdfworkspaceid' => $instanceid]);
 
@@ -388,6 +404,7 @@ class provider implements
         foreach ($contextlist->get_contexts() as $context) {
 
             $instanceid = $DB->get_field('course_modules', 'instance', ['id' => $context->instanceid], MUST_EXIST);
+            $DB->delete_records('pdfworkspace_lecturers', ['pdfworkspaceid' => $instanceid, 'userid' => $userid]);
             self::delete_restricted_user_data((int)$instanceid, [$userid]);
             $DB->set_field('pdfworkspace_annotations', 'audience', 'private',
                 ['pdfworkspaceid' => $instanceid, 'recipientid' => $userid]);
@@ -548,6 +565,11 @@ class provider implements
                  WHERE cm.id = :contextid AND $field IS NOT NULL", $params);
         }
 
+        $userlist->add_from_sql('userid', "SELECT l.userid FROM {pdfworkspace_lecturers} l
+            JOIN {course_modules} cm ON cm.instance = l.pdfworkspaceid
+            JOIN {modules} m ON m.id = cm.module AND m.name = :modulename
+            WHERE cm.id = :contextid", $params);
+
         // Comments.
         $sql = "SELECT ac.userid
                 FROM {course_modules} cm
@@ -649,6 +671,8 @@ class provider implements
         // Find the instance.
         $annotationinstance = get_coursemodule_from_id('pdfworkspace', $context->instanceid);
         $annotatorid = $annotationinstance->instance;
+        $DB->delete_records_select('pdfworkspace_lecturers', "pdfworkspaceid = :workspace AND userid $userinsql",
+            ['workspace' => $annotatorid] + $userinparams);
         self::delete_restricted_user_data((int)$annotatorid, $userlist->get_userids());
 
         // Combine instance + user sql.

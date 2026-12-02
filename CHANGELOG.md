@@ -1,3 +1,12 @@
+## 1.32.0 - 2026-12-02
+
+- Show scroll arrows when the document tabs do not fit in one row.
+- Add a searchable list of all documents with full names and protected-document indicators.
+- Keep the active tab visible after opening a document or resizing the workspace, and retain
+  the editing position when renaming another document.
+- Provide the same document navigation in the documents-only reader, with keyboard controls
+  and contextual help.
+
 ## 1.22.2 - 2026-11-19
 
 - Protect new PDFs in the usual activity upload. A lock marks protected document tabs.

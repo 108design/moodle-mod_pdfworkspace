@@ -87,7 +87,9 @@ foreach ($pdfworkspaces as $pdfworkspace) {
     if (!$cm->uservisible) {
         continue;
     }
-    $infor = pdfworkspace_get_number_of_new_activities($pdfworkspace->id);
+    $workspacecontext = context_module::instance($cm->id);
+    $discussionaccess = \mod_pdfworkspace\local\lecturer_access::can_discuss($workspacecontext);
+    $infor = $discussionaccess ? pdfworkspace_get_number_of_new_activities($pdfworkspace->id) : 0;
     if ($usesections) {
         $printsection = '';
         if ($pdfworkspace->section !== $currentsection) {
@@ -135,7 +137,7 @@ foreach ($pdfworkspaces as $pdfworkspace) {
         }
     }
     $setting = pdfworkspace_render_listitem_actions($actions);
-    $lastmodified = pdfworkspace_get_datetime_of_last_modification($pdfworkspace->id);
+    $lastmodified = $discussionaccess ? pdfworkspace_get_datetime_of_last_modification($pdfworkspace->id) : $pdfworkspace->timemodified;
     if ($infor > 0) {
         $newinfo = "<img src=\"pix/new.png\">($infor)</img>";
     } else if ($lastmodified >= strtotime("-1 day")) {

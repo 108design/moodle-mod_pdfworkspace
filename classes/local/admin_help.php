@@ -29,8 +29,8 @@ defined('MOODLE_INTERNAL') || die();
 /** Contextual settings help, following the standalone Frontpage panel contract. */
 final class admin_help {
     private const TOPICS = ['overview', 'exports', 'courseoverview', 'viewer', 'downloads', 'discussion', 'moderation',
-        'activityoverview', 'activitysettings', 'questiondashboard', 'recentanswers', 'courseimport', 'aipilot',
-        'restricteddocuments', 'restrictedupload', 'restrictedsetup'];
+        'documentnavigation', 'activityoverview', 'activitysettings', 'questiondashboard', 'recentanswers', 'courseimport', 'aipilot',
+        'restricteddocuments', 'restrictedupload', 'restrictedsetup', 'lecturers'];
     private static array $topics = ['overview', 'exports'];
     private static string $titlekey = 'adminhelp';
     private static bool $prepared = false;
@@ -86,10 +86,12 @@ final class admin_help {
         $activityview = (int)$PAGE->context->contextlevel === CONTEXT_MODULE
             && $PAGE->url->get_path() === (new \moodle_url('/mod/pdfworkspace/view.php'))->get_path()
             && has_capability('mod/pdfworkspace:view', $PAGE->context);
+        $documentsettings = $PAGE->url->get_path() === (new \moodle_url('/mod/pdfworkspace/documents.php'))->get_path()
+            && lecturer_access::can_manage_documents($PAGE->context);
         $activitysettings = self::$activitysettings
             && $PAGE->url->get_path() === (new \moodle_url('/course/modedit.php'))->get_path()
             && has_capability('moodle/course:manageactivities', $PAGE->context);
-        if (!$courseindex && !$activityview && !$activitysettings && !self::$analysissettings
+        if (!$courseindex && !$activityview && !$activitysettings && !$documentsettings && !self::$analysissettings
                 && admin_branding::page_capability() === null) {
             return;
         }
@@ -98,10 +100,10 @@ final class admin_help {
             self::$topics = ['aipilot'];
         }
         if ($activityview) {
-            self::$topics = ['viewer', 'activityoverview', 'discussion', 'downloads'];
+            self::$topics = ['viewer', 'documentnavigation', 'activityoverview', 'discussion', 'downloads'];
             $action = \pdfworkspace_request_action();
             if (str_starts_with($action, 'overview')) {
-                self::$topics = ['activityoverview', 'viewer', 'discussion', 'downloads'];
+                self::$topics = ['activityoverview', 'viewer', 'documentnavigation', 'discussion', 'downloads'];
             }
             if (has_capability('mod/pdfworkspace:viewquestions', $PAGE->context)
                     && \mod_pdfworkspace\visibility::is_staff($PAGE->context, $USER->id)) {
@@ -139,7 +141,13 @@ final class admin_help {
                 self::$topics[] = 'aipilot';
             }
         }
-        self::$titlekey = $courseindex || $activityview || $activitysettings || self::$analysissettings
+        if ($activitysettings || $activityview) {
+            self::$topics[] = 'lecturers';
+        }
+        if ($documentsettings) {
+            self::$topics = ['lecturers', 'restrictedupload'];
+        }
+        self::$titlekey = $documentsettings || $courseindex || $activityview || $activitysettings || self::$analysissettings
             ? 'activityhelp' : 'adminhelp';
         $PAGE->add_body_class('mod-pdfworkspace-admin-help-page');
         self::$prepared = true;
@@ -171,7 +179,7 @@ final class admin_help {
             }
         }
         $url->param('pdfworkspacehelp', $key);
-        $help = new \help_icon('adminhelp_' . $key, 'mod_pdfworkspace', $url->out(false));
+        $help = new \help_icon('adminhelp_' . $key, 'mod_pdfworkspace');
         $renderer = $PAGE->get_renderer('core');
         $data = (array)$help->export_for_template($renderer);
         $data['completedoclink'] = \html_writer::link($url, get_string('adminhelpmore', 'mod_pdfworkspace'));
@@ -214,7 +222,8 @@ final class admin_help {
             $label = get_string('adminhelp_' . $topic, 'mod_pdfworkspace');
             $options .= \html_writer::tag('option', $label, ['value' => $topic]);
             $articles .= \html_writer::tag('article', \html_writer::tag('h3', $label, ['class' => 'h5', 'tabindex' => '-1'])
-                . get_string('adminhelp_' . $topic . '_article', 'mod_pdfworkspace'), [
+                . get_string('adminhelp_' . $topic . '_article', 'mod_pdfworkspace',
+                    $topic === 'lecturers' ? role_labels::names($PAGE->context) : null), [
                     'data-pdfworkspace-help-article' => $topic, 'hidden' => 'hidden',
                 ]);
         }

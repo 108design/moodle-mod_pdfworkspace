@@ -44,6 +44,9 @@ require_once($CFG->dirroot . '/mod/pdfworkspace/constants.php');
  * @return bool
  */
 function pdfworkspace_can_download_combined($activity, $context) {
+    if (!\mod_pdfworkspace\local\lecturer_access::can_discuss($context)) {
+        return false;
+    }
     return !empty($activity->usecombineddownload) ||
         (has_capability('mod/pdfworkspace:printdocument', $context) &&
             has_capability('mod/pdfworkspace:printcomments', $context));
@@ -728,6 +731,10 @@ class pdfworkspace_content_file_info extends file_info_stored {
 function pdfworkspace_can_download_workspace($activity, $context, $withcomments = false) {
     global $USER;
     $capability = $withcomments ? 'downloadworkspacecomments' : 'downloadworkspace';
+    if (!\mod_pdfworkspace\local\lecturer_access::can_open($context)
+            || ($withcomments && !\mod_pdfworkspace\local\lecturer_access::can_discuss($context))) {
+        return false;
+    }
     $setting = $withcomments ? 'useworkspacecomments' : 'useworkspacedownload';
     return has_capability('mod/pdfworkspace:view', $context) &&
         has_capability('mod/pdfworkspace:' . $capability, $context) &&
@@ -870,7 +877,7 @@ function pdfworkspace_protected_uploads(string $selection, array $draftfiles, co
     if ($selection === '') {
         return false;
     }
-    require_capability(\mod_pdfworkspace\local\restricted_documents::MANAGE, $context);
+    \mod_pdfworkspace\local\lecturer_access::require_manage_protected($context);
     if ($selection !== '1') {
         throw new moodle_exception('restricteduploadselectionchanged', 'pdfworkspace');
     }
@@ -896,7 +903,7 @@ function pdfworkspace_set_mainfile($data, $removedocumentids = [], $coursefiles 
     $pending = \mod_pdfworkspace\local\restricted_documents::pending($activityid);
     $removepending = array_filter((array)($data->removepending ?? []));
     if ($removepending) {
-        require_capability(\mod_pdfworkspace\local\restricted_documents::MANAGE, $context);
+        \mod_pdfworkspace\local\lecturer_access::require_manage_protected($context);
         if (array_diff_key($removepending, $pending)) {
             throw new moodle_exception('restrictedqueuechanged', 'pdfworkspace');
         }
@@ -911,7 +918,7 @@ function pdfworkspace_set_mainfile($data, $removedocumentids = [], $coursefiles 
             }
             $document = $documents[$documentid];
             if (!empty($document->restrictedid)) {
-                require_capability(\mod_pdfworkspace\local\restricted_documents::MANAGE, $context);
+                \mod_pdfworkspace\local\lecturer_access::require_manage_protected($context);
             }
             if ($DB->record_exists('pdfworkspace_annotations', ['documentid' => $documentid])) {
                 \mod_pdfworkspace\local\document_removal::require_confirmation(

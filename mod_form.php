@@ -56,6 +56,25 @@ class mod_pdfworkspace_mod_form extends moodleform_mod {
         $mform->addRule('name', null, 'required', null, 'client');
         $mform->addRule('name', get_string('maximumchars', '', 255), 'maxlength', 255, 'client');
 
+        if (\mod_pdfworkspace\local\lecturer_access::administer($this->context)) {
+            $roles = \mod_pdfworkspace\local\role_labels::names($this->context);
+            $otherroles = \mod_pdfworkspace\local\role_labels::names($this->context, true);
+            $mform->addElement('advcheckbox', 'lecturerenabled', get_string('lecturerenabled_roles', 'pdfworkspace', $roles));
+            $mform->addHelpButton('lecturerenabled', 'lecturerenabled', 'pdfworkspace');
+            $mform->addElement('static', 'lecturerhelp', '', \mod_pdfworkspace\local\admin_help::field_icon('lecturerenabled', 'lecturers'));
+            $mform->addElement('autocomplete', 'lecturers', get_string('assignedlecturers_roles', 'pdfworkspace', $roles),
+                \mod_pdfworkspace\local\lecturer_access::candidates($this->context), ['multiple' => true]);
+            $mform->addHelpButton('lecturers', 'assignedlecturers', 'pdfworkspace');
+            $mform->addElement('select', 'otherlectureraccess', get_string('otherlectureraccess_roles', 'pdfworkspace', $otherroles), [
+                0 => get_string('lecturernoaccess', 'pdfworkspace'),
+                1 => get_string('lecturerdocuments', 'pdfworkspace'),
+            ]);
+            $mform->addHelpButton('otherlectureraccess', 'otherlectureraccess', 'pdfworkspace');
+            $mform->setDefault('otherlectureraccess', 0);
+            $mform->disabledIf('lecturers', 'lecturerenabled', 'notchecked');
+            $mform->disabledIf('otherlectureraccess', 'lecturerenabled', 'notchecked');
+        }
+
         // Description.
         $this->standard_intro_elements();
 
@@ -339,6 +358,11 @@ class mod_pdfworkspace_mod_form extends moodleform_mod {
 
     // Loads the old file in the filemanager.
     public function data_preprocessing(&$defaultvalues) {
+        global $DB;
+        if ($this->current->instance) {
+            $defaultvalues['lecturers'] = $DB->get_fieldset_select('pdfworkspace_lecturers', 'userid',
+                'pdfworkspaceid = ?', [$this->current->instance]);
+        }
         if ($this->current->instance) {
             $studentmask = isset($defaultvalues['studentaudiences']) ? (int)$defaultvalues['studentaudiences'] : 3;
             $staffmask = isset($defaultvalues['staffaudiences']) ? (int)$defaultvalues['staffaudiences'] : 3;
@@ -359,6 +383,11 @@ class mod_pdfworkspace_mod_form extends moodleform_mod {
         global $USER, $DB;
 
         $errors = parent::validation($data, $files);
+        try {
+            \mod_pdfworkspace\local\lecturer_access::validate_settings((object)$data, $this->context);
+        } catch (\moodle_exception $exception) {
+            $errors['lecturers'] = $exception->getMessage();
+        }
 
         foreach (['student' => ['private', 'protected', 'public'],
             'staff' => ['private', 'targeted', 'public']] as $role => $audiences) {

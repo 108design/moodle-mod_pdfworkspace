@@ -1,0 +1,66 @@
+{{!
+This file is part of Moodle - https://moodle.org/
+
+Moodle is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Moodle is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with Moodle. If not, see <https://www.gnu.org/licenses/>.
+
+@template mod_pdfworkspace/document_navigation
+@package mod_pdfworkspace
+@copyright 2026 Andreas Giesen <andreas@108design.com>
+@license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+}}
+<div class="pdfworkspace-documentnavigation" data-document-navigation>
+    <div class="pdfworkspace-documentrail">
+        <button type="button" class="btn btn-secondary pdfworkspace-document-scroll" data-document-scroll="previous"
+                aria-label="{{#str}}documenttabsprevious,pdfworkspace{{/str}}" hidden>
+            <i class="fa fa-chevron-left" aria-hidden="true"></i>
+        </button>
+        <nav class="pdfworkspace-documenttabs" aria-label="{{#str}}documenttabs,pdfworkspace{{/str}}">
+            {{#documents}}
+            <span class="pdfworkspace-documenttab{{#active}} is-active{{/active}}" data-document-id="{{id}}"{{#active}} aria-current="page"{{/active}}>
+                {{#protected}}<i class="fa fa-lock pdfworkspace-document-lock" aria-hidden="true"></i><span class="accesshide visually-hidden">{{#str}}restrictedbadge,pdfworkspace{{/str}} </span>{{/protected}}
+                {{{editablehtml}}}
+            </span>
+            {{/documents}}
+        </nav>
+        <button type="button" class="btn btn-secondary pdfworkspace-document-scroll" data-document-scroll="next"
+                aria-label="{{#str}}documenttabsnext,pdfworkspace{{/str}}" hidden>
+            <i class="fa fa-chevron-right" aria-hidden="true"></i>
+        </button>
+    </div>
+    <div class="pdfworkspace-documentpicker-controls">
+        <details class="pdfworkspace-documentpicker">
+            <summary class="btn btn-secondary">{{alllabel}}</summary>
+            <div class="pdfworkspace-documentpicker-panel">
+                <label class="d-block" data-document-search-label hidden>
+                    {{#str}}searchdocuments,pdfworkspace{{/str}}
+                    <input type="search" class="form-control" data-document-search autocomplete="off" hidden>
+                </label>
+                <p class="pdfworkspace-documentsearch-status" data-document-search-status role="status"
+                   data-results-template="{{resultstemplate}}" hidden></p>
+                <p data-document-no-results hidden>{{#str}}documentsearchnone,pdfworkspace{{/str}}</p>
+                <ul class="list-unstyled mb-0 pdfworkspace-documentchoices">
+                    {{#documents}}
+                    <li data-document-choice="{{id}}" data-document-filename="{{filename}}">
+                        <a href="{{url}}" class="pdfworkspace-documentchoice{{#active}} is-active{{/active}}"{{#active}} aria-current="page"{{/active}}>
+                            {{#protected}}<i class="fa fa-lock pdfworkspace-document-lock" aria-hidden="true"></i><span class="accesshide visually-hidden">{{#str}}restrictedbadge,pdfworkspace{{/str}} </span>{{/protected}}
+                            <span data-document-choice-title>{{title}}</span>
+                        </a>
+                    </li>
+                    {{/documents}}
+                </ul>
+            </div>
+        </details>
+        {{{navigationhelp}}}
+    </div>
+</div>

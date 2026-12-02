@@ -47,7 +47,7 @@ class index implements \renderable, \templatable {
     private $cancombineddownload;
     private $printurl;
     private $currentdocumentid;
-    private $documenttabs;
+    private $documentnavigation;
     private $showaudience;
     private $staff;
     private $recipients;
@@ -125,20 +125,8 @@ class index implements \renderable, \templatable {
         if ($hascurrent || $hasworkspace) {
             $this->downloadmenuhtml = $OUTPUT->render($menu);
         }
-        $this->documenttabs = [];
-        if ($restricted || count($pdfworkspace->documents) > 1) {
-            foreach ($pdfworkspace->documents as $document) {
-                $editable = pdfworkspace_document_title_editable($document, $PAGE->cm->id,
-                    has_capability('moodle/course:manageactivities', $context) &&
-                    (empty($document->restrictedid) ||
-                        has_capability(\mod_pdfworkspace\local\restricted_documents::MANAGE, $context)));
-                $this->documenttabs[] = [
-                    'editablehtml' => $OUTPUT->render($editable),
-                    'protected' => !empty($document->restrictedid),
-                    'active' => (int)$document->id === (int)$this->currentdocumentid,
-                ];
-            }
-        }
+        $this->documentnavigation = \mod_pdfworkspace\local\document_navigation::export(
+            $pdfworkspace->documents, (int)$this->currentdocumentid, $context, true);
         $this->staff = \mod_pdfworkspace\visibility::is_staff($context, $USER->id);
         $allowed = \mod_pdfworkspace\visibility::allowed_audiences($pdfworkspace, $this->staff);
         $role = $this->staff ? 'staff' : 'student';
@@ -169,8 +157,7 @@ class index implements \renderable, \templatable {
         $url = $PAGE->url;
         $data = new stdClass();
         $data->usestudenttextbox = $this->usestudenttextbox;
-        $data->hasdocumenttabs = !empty($this->documenttabs);
-        $data->documenttabs = $this->documenttabs;
+        $data->documentnavigation = $this->documentnavigation;
         $data->downloadmenuhtml = $this->downloadmenuhtml;
         $data->usestudentdrawing = $this->usestudentdrawing;
         $data->pixopenbook = $OUTPUT->image_url('openbook', 'mod_pdfworkspace');

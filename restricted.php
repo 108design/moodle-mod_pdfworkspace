@@ -35,6 +35,7 @@ $action = optional_param('action', 'view', PARAM_ALPHA);
 require_course_login($course, true, $cm);
 $context = context_module::instance($id);
 require_capability('mod/pdfworkspace:view', $context);
+\mod_pdfworkspace\local\lecturer_access::require_open($context);
 
 if ($action === 'download') {
     send_stored_file(restricted_documents::original($context, $documentid), 0, 0, true);

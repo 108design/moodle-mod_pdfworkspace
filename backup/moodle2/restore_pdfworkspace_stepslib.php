@@ -57,6 +57,7 @@ class restore_pdfworkspace_activity_structure_step extends restore_activity_stru
             '/activity/pdfworkspace/documents/document');
 
         if ($userinfo) {
+            $paths[] = new restore_path_element('pdfworkspace_lecturer', '/activity/pdfworkspace/lecturers/lecturer');
             $paths[] = new restore_path_element('pdfworkspace_annotation',
                 '/activity/pdfworkspace/annotations/annotation');
 
@@ -110,6 +111,17 @@ class restore_pdfworkspace_activity_structure_step extends restore_activity_stru
         $data->exportorder = $data->exportorder ?? $data->sortorder;
         $newid = $DB->insert_record('pdfworkspace_documents', $data);
         $this->set_mapping('pdfworkspace_document', $oldid, $newid);
+    }
+
+    /** Map lecturer identities; backups without users remain restricted until reassigned. */
+    protected function process_pdfworkspace_lecturer($data) {
+        global $DB;
+        $data = (object)$data;
+        $userid = $this->get_mappingid('user', $data->userid);
+        $workspace = $this->get_new_parentid('pdfworkspace');
+        if ($userid && !$DB->record_exists('pdfworkspace_lecturers', ['pdfworkspaceid' => $workspace, 'userid' => $userid])) {
+            $DB->insert_record('pdfworkspace_lecturers', (object)['pdfworkspaceid' => $workspace, 'userid' => $userid]);
+        }
     }
 
     protected function process_pdfworkspace_annotation($data) {
