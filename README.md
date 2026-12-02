@@ -11,55 +11,29 @@ markings and comments with the audiences allowed by the activity settings.
 ## Screenshots
 
 <details>
-<summary>View screenshots (9)</summary>
+<summary>View screenshots (4)</summary>
 
 Click a preview to open the full-size screenshot.
 
 <table>
 <tr>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-marker.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-marker.jpg" width="241" height="160" alt="PDF tabs, annotation tools and highlighting"></a><br>
-<sub>PDF tabs, annotation tools and highlighting</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.jpg" width="156" height="180" alt="Document tabs with scroll arrows and the current reader"></a><br>
+<sub>Document tabs with scroll arrows and the current reader</sub>
 </td>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-new-comment.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-new-comment.jpg" width="276" height="160" alt="Add a comment to a PDF marking"></a><br>
-<sub>Add a comment to a PDF marking</sub>
-</td>
-</tr>
-<tr>
-<td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-new-comment2.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-new-comment2.jpg" width="278" height="160" alt="Format comments with bold text and lists"></a><br>
-<sub>Format comments with bold text and lists</sub>
-</td>
-<td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-reply.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-reply.jpg" width="300" height="145" alt="Reply within a comment thread"></a><br>
-<sub>Reply within a comment thread</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-document-list.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-document-list.jpg" width="300" height="169" alt="Search the complete document list"></a><br>
+<sub>Search the complete document list</sub>
 </td>
 </tr>
 <tr>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-import-course-pdfs.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-import-course-pdfs.png" width="300" height="307" alt="Select several course PDFs in the activity settings"></a><br>
-<sub>Select several course PDFs in the activity settings</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-responsibilities.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-responsibilities.jpg" width="300" height="169" alt="Assign responsibility and configure documents-only access for other teaching staff"></a><br>
+<sub>Assign responsibility and configure documents-only access for other teaching staff</sub>
 </td>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-manage-saved-pdfs.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-manage-saved-pdfs.png" width="300" height="138" alt="Manage saved PDFs as a site administrator. The red border marks a PDF with annotations."></a><br>
-<sub>Manage saved PDFs as a site administrator. The red border marks a PDF with annotations.</sub>
-</td>
-</tr>
-<tr>
-<td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-download-options.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-download-options.jpg" width="230" height="160" alt="Current PDF and workspace download options"></a><br>
-<sub>Current PDF and workspace download options</sub>
-</td>
-<td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-new2.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-new2.jpg" width="300" height="122" alt="Configure annotation tools and participant downloads"></a><br>
-<sub>Configure annotation tools and participant downloads</sub>
-</td>
-</tr>
-<tr>
-<td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-settings.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-settings.jpg" width="300" height="148" alt="Site administration and combined-export settings"></a><br>
-<sub>Site administration and combined-export settings</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-document-management.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-document-management.jpg" width="117" height="180" alt="Manage PDFs and display names from the document form"></a><br>
+<sub>Manage PDFs and display names from the document form</sub>
 </td>
 </tr>
 </table>
@@ -94,7 +68,29 @@ Choose a document tab, select an annotation tool and mark the PDF. A marking can
 stand on its own or start a comment thread. The activity settings control which
 audiences participants and staff may select. Replies keep the thread's audience.
 
-Teachers with course editing permission can change the displayed document names.
+People with document-management permission can change the displayed document names.
+
+### Find documents in large workspaces
+
+Scroll arrows reveal additional document tabs. **All documents** opens a searchable
+list with full document names. Search by display name or filename and select a
+result to open that PDF. The active document stays highlighted and its tab is
+brought into view when you open it or resize the reader. These controls are also
+available in the documents-only reader.
+
+### Workspace responsibilities
+
+Optionally assign one or more responsible teaching staff in the activity settings.
+They can maintain PDFs and join permitted discussions without course editing
+rights. Choose **No access** or **Documents only** for other staff with the relevant
+course roles. Documents-only access excludes markings, discussions and conversation
+attachments. Participant access remains unchanged, and personal private notes stay
+private. Course administrators configure responsibilities and keep their management
+access. The labels follow the course's role names.
+
+Use **Manage documents** to add PDFs, change display names or remove unannotated
+PDFs. PDFs with markings cannot be replaced or removed through this form; the
+activity settings retain their separate permission and confirmation for removal.
 
 ### Restrict access to PDF originals
 
