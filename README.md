@@ -11,14 +11,14 @@ markings and comments with the audiences allowed by the activity settings.
 ## Screenshots
 
 <details>
-<summary>View screenshots (4)</summary>
+<summary>View screenshots (3)</summary>
 
 Click a preview to open the full-size screenshot.
 
 <table>
 <tr>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.jpg" width="156" height="180" alt="Document tabs with scroll arrows and the current reader"></a><br>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.jpg" width="300" height="173" alt="Document tabs with scroll arrows and the current reader"></a><br>
 <sub>Document tabs with scroll arrows and the current reader</sub>
 </td>
 <td align="center" width="50%" valign="middle">
@@ -30,10 +30,6 @@ Click a preview to open the full-size screenshot.
 <td align="center" width="50%" valign="middle">
 <a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-responsibilities.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-responsibilities.jpg" width="300" height="169" alt="Assign responsibility and configure documents-only access for other teaching staff"></a><br>
 <sub>Assign responsibility and configure documents-only access for other teaching staff</sub>
-</td>
-<td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-document-management.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-document-management.jpg" width="117" height="180" alt="Manage PDFs and display names from the document form"></a><br>
-<sub>Manage PDFs and display names from the document form</sub>
 </td>
 </tr>
 </table>
