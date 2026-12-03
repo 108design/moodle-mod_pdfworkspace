@@ -11,11 +11,21 @@ markings and comments with the audiences allowed by the activity settings.
 ## Screenshots
 
 <details>
-<summary>View screenshots (3)</summary>
+<summary>View screenshots (8)</summary>
 
 Click a preview to open the full-size screenshot.
 
 <table>
+<tr>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-reader-discussion.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-reader-discussion.jpg" width="300" height="169" alt="Read and discuss a PDF with the complete comment thread"></a><br>
+<sub>Read and discuss a PDF with the complete comment thread</sub>
+</td>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-questions-overview.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-questions-overview.jpg" width="205" height="180" alt="Find open and answered questions across workspace documents"></a><br>
+<sub>Find open and answered questions across workspace documents</sub>
+</td>
+</tr>
 <tr>
 <td align="center" width="50%" valign="middle">
 <a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.jpg" width="300" height="173" alt="Document tabs with scroll arrows and the current reader"></a><br>
@@ -28,8 +38,22 @@ Click a preview to open the full-size screenshot.
 </tr>
 <tr>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-responsibilities.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-responsibilities.jpg" width="300" height="169" alt="Assign responsibility and configure documents-only access for other teaching staff"></a><br>
-<sub>Assign responsibility and configure documents-only access for other teaching staff</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-manage-saved-pdfs.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-manage-saved-pdfs.png" width="300" height="138" alt="Regular activity settings: choose PDFs and their combined download order"></a><br>
+<sub>Regular activity settings: choose PDFs and their combined download order</sub>
+</td>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-import-course-pdfs.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-import-course-pdfs.png" width="176" height="180" alt="Regular activity settings: import individual PDFs or course sections"></a><br>
+<sub>Regular activity settings: import individual PDFs or course sections</sub>
+</td>
+</tr>
+<tr>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-responsibilities.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-responsibilities.jpg" width="300" height="169" alt="Optional workspace responsibilities and documents-only access"></a><br>
+<sub>Optional workspace responsibilities and documents-only access</sub>
+</td>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-settings.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-settings.jpg" width="300" height="148" alt="Site administration settings and server configuration"></a><br>
+<sub>Site administration settings and server configuration</sub>
 </td>
 </tr>
 </table>
