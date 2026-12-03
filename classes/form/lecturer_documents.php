@@ -33,24 +33,31 @@ final class lecturer_documents extends \moodleform {
         $mform = $this->_form;
         $mform->addElement('hidden', 'id', $this->_customdata['cmid']);
         $mform->setType('id', PARAM_INT);
-        $mform->addElement('static', 'guidance', '', get_string('lecturerdocumenthelp', 'pdfworkspace'));
-        foreach ($this->_customdata['documents'] as $document) {
-            $name = $document->displayname ?: $document->filename;
-            $mform->addElement('text', 'title_' . $document->id, get_string('documenttitle', 'pdfworkspace'), ['maxlength' => 80]);
-            $mform->setType('title_' . $document->id, PARAM_TEXT);
-            $mform->setDefault('title_' . $document->id, $name);
-            $mform->addHelpButton('title_' . $document->id, 'documenttitle', 'pdfworkspace');
-            $mform->addElement('advcheckbox', 'remove_' . $document->id, s($name),
-                get_string('removedocument', 'pdfworkspace'));
-            if ($GLOBALS['DB']->record_exists('pdfworkspace_annotations', ['documentid' => $document->id])) {
-                $mform->freeze('remove_' . $document->id);
-            }
-        }
+        $mform->addElement('static', 'guidance', '', get_string('lecturerdocumentmanagement_help', 'pdfworkspace'));
+        $context = $this->_customdata['context'];
+        \mod_pdfworkspace\local\document_settings::add($mform, (int)$this->_customdata['activityid'], $context, true);
         $mform->addElement('filemanager', 'files', get_string('documentsadd', 'pdfworkspace'), null,
             ['accepted_types' => ['.pdf'], 'subdirs' => 0, 'maxfiles' => -1, 'maxbytes' => 0]);
         $mform->addHelpButton('files', 'documentsupload', 'pdfworkspace');
-        $mform->addElement('advcheckbox', 'protectuploads', get_string('restricteduploadcheck', 'pdfworkspace'));
-        $mform->addHelpButton('protectuploads', 'lecturerprotectuploads', 'pdfworkspace');
+        global $PAGE, $OUTPUT;
+        $catalogue = new \mod_pdfworkspace\local\course_documents(
+            $context->get_course_context()->instanceid, $context->instanceid);
+        [$sections, $documents, $groups] = $catalogue->options();
+        if ($documents) {
+            $mform->addElement('autocomplete', 'courseimportsections', get_string('courseimportsections', 'pdfworkspace'),
+                $sections, ['multiple' => true]);
+            $mform->setType('courseimportsections', PARAM_INT);
+            $mform->addHelpButton('courseimportsections', 'courseimportsections', 'pdfworkspace');
+            $individual = $mform->addElement('select', 'courseimportfiles', get_string('courseimportfiles', 'pdfworkspace'),
+                $documents, ['size' => 5]);
+            $individual->setMultiple(true);
+            $mform->setType('courseimportfiles', PARAM_INT);
+            $mform->addHelpButton('courseimportfiles', 'courseimportfiles', 'pdfworkspace');
+            $mform->addElement('static', 'courseimportpicker', '',
+                $OUTPUT->render_from_template('mod_pdfworkspace/course_document_picker', ['sections' => $groups]));
+            $PAGE->requires->js_call_amd('mod_pdfworkspace/course_document_picker', 'init',
+                [get_string('courseimportcount', 'pdfworkspace')]);
+        }
         $this->add_action_buttons(true, get_string('savechanges'));
     }
 }

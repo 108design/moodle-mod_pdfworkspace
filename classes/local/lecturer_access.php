@@ -111,10 +111,8 @@ final class lecturer_access {
 
     /** Reuse existing protected upload/removal services within this workspace only. */
     public static function require_manage_protected(\context_module $context): void {
-        global $USER;
         self::require_open($context);
-        if (!self::can_discuss($context) || (!self::assigned($context, (int)$USER->id)
-                && !has_capability(restricted_documents::MANAGE, $context))) {
+        if (!self::can_discuss($context) || !has_capability(restricted_documents::MANAGE, $context)) {
             throw new \required_capability_exception($context, restricted_documents::MANAGE, 'nopermissions', '');
         }
     }

@@ -268,9 +268,8 @@ function pdfworkspace_inplace_editable($itemtype, $itemid, $newvalue) {
     $context = context_module::instance($cm->id);
     \core_external\external_api::validate_context($context);
     \mod_pdfworkspace\local\lecturer_access::require_discussion($context);
-    require_capability('moodle/course:manageactivities', $context);
-    if (!empty($document->restrictedid)) {
-        require_capability(\mod_pdfworkspace\local\restricted_documents::MANAGE, $context);
+    if (!\mod_pdfworkspace\local\lecturer_access::can_manage_documents($context)) {
+        throw new required_capability_exception($context, 'moodle/course:manageactivities', 'nopermissions', '');
     }
     $title = trim(clean_param($newvalue, PARAM_TEXT));
     if ($title === '' || core_text::strlen($title) > 80) {

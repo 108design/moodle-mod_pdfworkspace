@@ -108,9 +108,12 @@ attachments. Participant access remains unchanged, and personal private notes st
 private. Course administrators configure responsibilities and keep their management
 access. The labels follow the course's role names.
 
-Use **Manage documents** to add PDFs, change display names or remove unannotated
-PDFs. PDFs with markings cannot be replaced or removed through this form; the
-activity settings retain their separate permission and confirmation for removal.
+Use **Manage documents** to add ordinary PDFs, choose documents for combined
+downloads and set their order in the workspace and downloads. Change display names
+directly on the document tabs. Protected PDFs and PDFs with markings or discussions
+cannot be replaced or removed through this form; contact course administration
+when they need replacing. Responsibilities and download and communication rules
+remain in the activity settings.
 
 ### Restrict access to PDF originals
 

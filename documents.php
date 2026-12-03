@@ -40,8 +40,9 @@ $PAGE->set_cm($cm, $course);
 $PAGE->set_title(get_string('managedocuments', 'pdfworkspace'));
 $PAGE->set_heading($course->fullname);
 $PAGE->navbar->add(get_string('managedocuments', 'pdfworkspace'));
-$documents = pdfworkspace_get_view_documents($activity->id, $context->id);
-$form = new \mod_pdfworkspace\form\lecturer_documents(null, ['documents' => $documents, 'cmid' => $id]);
+$PAGE->requires->css(new moodle_url('/mod/pdfworkspace/shared/form.css', ['v' => '2026112500']));
+$form = new \mod_pdfworkspace\form\lecturer_documents(null,
+    ['activityid' => $activity->id, 'context' => $context, 'cmid' => $id]);
 if ($form->is_cancelled()) {
     redirect($returnurl);
 }
@@ -51,6 +52,7 @@ if ($data = $form->get_data()) {
     redirect($returnurl);
 }
 echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('managedocuments', 'pdfworkspace') . \mod_pdfworkspace\local\admin_help::icon('lecturers'));
+echo $OUTPUT->heading(get_string('managedocuments', 'pdfworkspace') .
+    \mod_pdfworkspace\local\admin_help::icon('documentmanagement'));
 $form->display();
 echo $OUTPUT->footer();

@@ -146,7 +146,8 @@ export function init(settings) {
         for (const input of region.querySelectorAll('input[name^="exportorder_"]')) {
             const row = input.closest('[data-groupname^="documentrow_"]');
             const filename = row?.querySelector('.pdfworkspace-document-filename');
-            const group = filename?.parentElement;
+            const name = row?.querySelector('.pdfworkspace-protected-name') || filename;
+            const group = name?.parentElement;
             if (!row || !group) { continue; }
             row.classList.add('pdfworkspace-document-setting');
             const holder = input.closest('.fitem') === row ? input : input.closest('.fitem');
@@ -218,21 +219,8 @@ export function init(settings) {
             group.prepend(grid);
             // Keep Moodle's feedback and hidden values outside the four visible columns.
             const checkboxCell = field => field.closest('label, .form-check') || field;
-            grid.append(checkboxCell(remove), filename, checkboxCell(include), controls);
+            grid.append(checkboxCell(remove), name, include ? checkboxCell(include) : document.createElement('span'), controls);
             initRemoval(row, remove, include, settings);
-        }
-        for (const name of region.querySelectorAll('.pdfworkspace-protected-name')) {
-            const row = name.closest('[data-groupname^="documentrow_"]');
-            const remove = row?.querySelector('input[type="checkbox"][name^="removedocument_"]');
-            const group = name.parentElement;
-            if (!remove || !group) {
-                continue;
-            }
-            const grid = document.createElement('div');
-            grid.className = 'pdfworkspace-document-row';
-            group.prepend(grid);
-            grid.append(remove.closest('label, .form-check') || remove, name);
-            initRemoval(row, remove, null, settings);
         }
         if (rows().length) { update(false); }
 }

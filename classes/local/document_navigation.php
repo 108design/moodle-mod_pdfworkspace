@@ -37,8 +37,7 @@ final class document_navigation {
         $items = [];
         foreach ($documents as $document) {
             $title = $document->displayname ?: $document->filename;
-            $editable = $allowediting && has_capability('moodle/course:manageactivities', $context) &&
-                (empty($document->restrictedid) || has_capability(restricted_documents::MANAGE, $context));
+            $editable = $allowediting && lecturer_access::can_manage_documents($context);
             $items[] = [
                 'id' => $document->id,
                 'title' => $title,

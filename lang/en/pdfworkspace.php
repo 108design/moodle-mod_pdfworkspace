@@ -816,3 +816,19 @@ $string['documenttabsnext'] = 'Show later document tabs';
 $string['adminhelp_documentnavigation'] = 'Switching between PDFs';
 $string['adminhelp_documentnavigation_help'] = 'The arrows scroll the document tabs. "All documents" opens a searchable list with the full names of all available PDFs.';
 $string['adminhelp_documentnavigation_article'] = '<p>The document tabs follow the workspace order. When they do not all fit, arrows appear beside the row. These scroll the tabs while the current PDF stays open. The active tab is brought into view when a document opens or the available width changes.</p><p>"All documents" shows the total number of PDFs and opens the complete list. "Search documents" filters by document name or filename. Selecting a result opens that PDF. Escape closes the list and returns focus to "All documents".</p><p>The current PDF is highlighted in both places. A lock identifies a protected document. People with permission to rename documents can still edit their names beside the tabs.</p>';
+
+
+
+$string['adminhelp_documentmanagement'] = 'Manage workspace documents';
+
+$string['adminhelp_documentmanagement_help'] = 'Add PDFs, set their order and choose the documents for combined downloads. Protected PDFs and PDFs with markings remain locked here.';
+
+$string['adminhelp_documentmanagement_article'] = '<p>Add ordinary PDFs or import eligible PDFs from this course. Use the same arrows or drag controls to set their order in the workspace and combined downloads. The download checkbox selects documents for combined downloads; unchecked PDFs remain visible in the workspace. New uploads appear at the end and start excluded from combined downloads.</p><p>Change display names directly on the document tabs. Display names and order can also be changed for protected PDFs without altering their protection. This page cannot remove or replace protected PDFs or PDFs with markings or discussions. Contact course administration when these documents need to be exchanged. Download permissions, communication settings and responsibility assignments remain with course administration.</p>';
+
+// Separate current document-management wording from legacy plugin versions.
+$string['documentorder'] = 'Document order';
+$string['movedocument'] = 'Move PDF in document order';
+$string['documentorder_help'] = 'The order applies to the PDF tabs and both combined downloads. Download selection does not hide PDFs in the workspace. New PDFs appear at the end and are initially excluded from combined downloads. Save new uploads first to select them here.';
+$string['adminhelp_documentsettings_article'] = '<p>Use the document row controls to set the order of the PDF tabs and both combined downloads. The download checkbox selects documents for combined downloads; unchecked PDFs remain visible in the workspace. Save new uploads before selecting them here.</p><p>Use the checkbox to the left of a PDF to mark it for removal. Site administrators and roles with the “Remove PDFs with markings and discussions” permission can confirm the warning for PDFs with markings. Saving removes these PDFs with their markings and discussions. At least one PDF must remain in the workspace.</p><p>Allowed audiences and the default audience apply to new markings. They do not rewrite existing discussions. Enable the required tools and download variants for participants; permissions also control access.</p>';
+$string['lecturerdocumentmanagement_help'] = 'Manage PDFs and their order here. Change display names directly on the document tabs. Contact course administration to replace or remove protected PDFs or PDFs with markings or discussions.';
+$string['documentmanagement_protectedlocked'] = 'Protected PDFs can only be added or removed through the activity administration with the required permission.';

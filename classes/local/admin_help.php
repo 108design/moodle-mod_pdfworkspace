@@ -30,7 +30,7 @@ defined('MOODLE_INTERNAL') || die();
 final class admin_help {
     private const TOPICS = ['overview', 'exports', 'courseoverview', 'viewer', 'downloads', 'discussion', 'moderation',
         'documentnavigation', 'activityoverview', 'activitysettings', 'questiondashboard', 'recentanswers', 'courseimport', 'aipilot',
-        'restricteddocuments', 'restrictedupload', 'restrictedsetup', 'lecturers'];
+        'restricteddocuments', 'restrictedupload', 'restrictedsetup', 'lecturers', 'documentmanagement'];
     private static array $topics = ['overview', 'exports'];
     private static string $titlekey = 'adminhelp';
     private static bool $prepared = false;
@@ -143,9 +143,12 @@ final class admin_help {
         }
         if ($activitysettings || $activityview) {
             self::$topics[] = 'lecturers';
+            if ($PAGE->context instanceof \context_module && lecturer_access::can_manage_documents($PAGE->context)) {
+                self::$topics[] = 'documentmanagement';
+            }
         }
         if ($documentsettings) {
-            self::$topics = ['lecturers', 'restrictedupload'];
+            self::$topics = ['documentmanagement', 'documentnavigation', 'courseimport', 'discussion', 'downloads'];
         }
         self::$titlekey = $documentsettings || $courseindex || $activityview || $activitysettings || self::$analysissettings
             ? 'activityhelp' : 'adminhelp';
@@ -222,7 +225,8 @@ final class admin_help {
             $label = get_string('adminhelp_' . $topic, 'mod_pdfworkspace');
             $options .= \html_writer::tag('option', $label, ['value' => $topic]);
             $articles .= \html_writer::tag('article', \html_writer::tag('h3', $label, ['class' => 'h5', 'tabindex' => '-1'])
-                . get_string('adminhelp_' . $topic . '_article', 'mod_pdfworkspace',
+                . get_string($topic === 'activitysettings' ? 'adminhelp_documentsettings_article'
+                    : 'adminhelp_' . $topic . '_article', 'mod_pdfworkspace',
                     $topic === 'lecturers' ? role_labels::names($PAGE->context) : null), [
                     'data-pdfworkspace-help-article' => $topic, 'hidden' => 'hidden',
                 ]);

@@ -34,24 +34,43 @@ final class document_management {
             throw new \required_capability_exception($context, 'moodle/course:manageactivities', 'nopermissions', '');
         }
         $activity = lecturer_access::activity($context);
+        if (!empty($data->protectuploads) || !empty($data->protecteduploads) || !empty($data->removepending)) {
+            throw new \moodle_exception('documentmanagement_protectedlocked', 'pdfworkspace');
+        }
         $lock = document_removal::lock($activity->id);
         try {
             $transaction = $DB->start_delegated_transaction();
             $documents = \pdfworkspace_get_view_documents($activity->id, $context->id);
             $remove = [];
             foreach ($documents as $document) {
-                if (!empty($data->{'remove_' . $document->id})) {
+                if (!empty($data->{'removedocument_' . $document->id}) || !empty($data->{'remove_' . $document->id})) {
+                    if (!empty($document->restrictedid)) {
+                        throw new \moodle_exception('documentmanagement_protectedlocked', 'pdfworkspace');
+                    }
                     if ($DB->record_exists('pdfworkspace_annotations', ['documentid' => $document->id])) {
                         throw new \moodle_exception('documentlocked', 'pdfworkspace');
                     }
                     $remove[] = (int)$document->id;
                 }
             }
-            // Only fields owned by this form can reach the existing file service.
-            \pdfworkspace_set_mainfile((object)[
+            // Only document fields reach the shared services. Activity, audience and assignment fields are ignored.
+            $safe = (object)[
                 'id' => $activity->id, 'instance' => $activity->id, 'coursemodule' => $context->instanceid,
-                'files' => (int)($data->files ?? 0), 'protecteduploads' => empty($data->protectuploads) ? '' : '1',
-            ], $remove);
+                'files' => (int)($data->files ?? 0), 'protecteduploads' => '',
+                'courseimportsections' => array_map('intval', (array)($data->courseimportsections ?? [])),
+                'courseimportfiles' => array_map('intval', (array)($data->courseimportfiles ?? [])),
+            ];
+            [, $coursefiles] = \pdfworkspace_resolve_course_documents($safe);
+            \pdfworkspace_set_mainfile($safe, $remove, $coursefiles);
+            foreach ($documents as $document) {
+                foreach (['exportorder_', 'exportincluded_'] as $prefix) {
+                    $field = $prefix . $document->id;
+                    if (property_exists($data, $field)) {
+                        $safe->$field = (int)$data->$field;
+                    }
+                }
+            }
+            \pdfworkspace_save_workspace_selection($safe);
             foreach ($documents as $document) {
                 $title = trim(clean_param($data->{'title_' . $document->id} ?? '', PARAM_TEXT));
                 if ($title !== '' && !in_array((int)$document->id, $remove, true)) {

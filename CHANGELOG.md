@@ -1,3 +1,16 @@
+## 1.33.1 - 2026-12-03
+
+- Use separate language identifiers for the updated document-management wording, retaining
+  the previous texts for older plugin versions.
+
+## 1.33.0 - 2026-12-03
+
+- Let assigned teaching staff rename PDFs on their tabs and use the standard document table
+  to manage uploads, permitted course imports, download selection and document order.
+- Use the document order for workspace tabs and combined downloads, preserving it when adding PDFs.
+- Prevent assigned teaching staff from removing or replacing protected PDFs or PDFs with annotations.
+  Keep protection, download, communication and responsibility settings separately controlled.
+
 ## 1.32.0 - 2026-12-02
 
 - Show scroll arrows when the document tabs do not fit in one row.
@@ -47,7 +60,7 @@
 
 * Correct activity-scoped privacy deletion of subscriptions, votes and comment attachments across supported databases.
 * Add native Moodle compatibility regression tests.
-* Document Moodle 4.5–5.2 compatibility and server prerequisites for combined downloads.
+* Document Moodle 4.5â€“5.2 compatibility and server prerequisites for combined downloads.
 * Add the product logo, screenshot gallery and concise licence notice.
 
 ## 2025070803 v1.5.9

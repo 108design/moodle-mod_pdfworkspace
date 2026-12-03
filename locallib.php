@@ -752,8 +752,13 @@ function pdfworkspace_workspace_documents($activityid) {
 function pdfworkspace_save_workspace_selection($data) {
     global $DB;
     $context = context_module::instance($data->coursemodule);
-    require_capability('moodle/course:manageactivities', $context);
-    $documents = $DB->get_records('pdfworkspace_documents', ['pdfworkspaceid' => $data->id, 'restrictedid' => null]);
+    if (!\mod_pdfworkspace\local\lecturer_access::can_manage_documents($context)) {
+        throw new required_capability_exception($context, 'moodle/course:manageactivities', 'nopermissions', '');
+    }
+    if ((int)\mod_pdfworkspace\local\lecturer_access::activity($context)->id !== (int)$data->id) {
+        throw new invalid_parameter_exception(get_string('invaliddocument', 'pdfworkspace'));
+    }
+    $documents = $DB->get_records('pdfworkspace_documents', ['pdfworkspaceid' => $data->id]);
     $ordered = [];
     foreach ($documents as $document) {
         $field = 'exportorder_' . $document->id;
@@ -772,7 +777,8 @@ function pdfworkspace_save_workspace_selection($data) {
         $id = $entry[2];
         $field = 'exportincluded_' . $id;
         $DB->update_record('pdfworkspace_documents', (object)[
-            'id' => $id, 'exportorder' => $position, 'exportincluded' => (int)!empty($data->$field),
+            'id' => $id, 'sortorder' => $position, 'exportorder' => $position,
+            'exportincluded' => empty($documents[$id]->restrictedid) ? (int)!empty($data->$field) : 0,
         ]);
     }
 }
@@ -856,7 +862,11 @@ function pdfworkspace_resolve_course_documents($data): array {
     }
     $context = context_module::instance($data->coursemodule);
     $coursecontext = $context->get_course_context();
-    require_capability('moodle/course:manageactivities', empty($data->instance) ? $coursecontext : $context);
+    if (empty($data->instance)) {
+        require_capability('moodle/course:manageactivities', $coursecontext);
+    } else if (!\mod_pdfworkspace\local\lecturer_access::can_manage_documents($context)) {
+        throw new required_capability_exception($context, 'moodle/course:manageactivities', 'nopermissions', '');
+    }
     if (empty($data->instance)) {
         require_capability('mod/pdfworkspace:addinstance', $coursecontext);
     }
@@ -1030,20 +1040,21 @@ function pdfworkspace_set_mainfile($data, $removedocumentids = [], $coursefiles 
     $files = $fs->get_area_files($context->id, 'mod_pdfworkspace', 'content', 0, 'sortorder', false);
     $documents = pdfworkspace_get_documents($activityid, $context->id);
     $exportorder = $documents ? max(array_column($documents, 'exportorder')) + 1 : 0;
+    $viewdocuments = pdfworkspace_get_view_documents($activityid, $context->id);
+    $nextorder = $viewdocuments ? max(array_column($viewdocuments, 'sortorder')) + 1 : 0;
     $bykey = [];
     foreach ($documents as $document) {
         $bykey[$document->filepath . $document->filename] = $document;
     }
     $seen = [];
-    $order = 0;
     foreach ($files as $file) {
         $key = $file->get_filepath() . $file->get_filename();
         $seen[$key] = true;
         if (isset($bykey[$key])) {
             $document = $bykey[$key];
             $document->contenthash = $file->get_contenthash();
-            $document->sortorder = $order++;
             if (!empty($data->instance) && !in_array($document->id, $originaldocumentids)) {
+                $document->sortorder = $nextorder++;
                 $document->exportincluded = 0;
                 $document->exportorder = $exportorder++;
             }
@@ -1054,7 +1065,7 @@ function pdfworkspace_set_mainfile($data, $removedocumentids = [], $coursefiles 
                 'filepath' => $file->get_filepath(),
                 'filename' => $file->get_filename(),
                 'contenthash' => $file->get_contenthash(),
-                'sortorder' => $order++,
+                'sortorder' => $nextorder++,
                 'exportincluded' => empty($data->instance) ? 1 : 0,
                 'exportorder' => $exportorder++,
             ]);

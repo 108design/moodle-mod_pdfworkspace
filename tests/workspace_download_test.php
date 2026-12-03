@@ -53,7 +53,7 @@ class workspace_download_test extends \advanced_testcase {
         $this->assertTrue(pdfworkspace_can_download_workspace($activity, $context, true));
     }
 
-    public function test_selection_keeps_tab_order_and_ignores_other_activity_ids(): void {
+    public function test_selection_updates_tab_order_and_ignores_other_activity_ids(): void {
         global $DB;
         $this->resetAfterTest();
         $this->setAdminUser();
@@ -76,7 +76,7 @@ class workspace_download_test extends \advanced_testcase {
         pdfworkspace_save_workspace_selection($data);
         $this->assertSame([$ids[2], $ids[0]], array_keys(pdfworkspace_workspace_documents($activity->id)));
         $this->assertEquals(0, $DB->get_field('pdfworkspace_documents', 'exportincluded', ['id' => $ids[3]]));
-        $this->assertEquals(0, $DB->get_field('pdfworkspace_documents', 'sortorder', ['id' => $ids[0]]));
-        $this->assertEquals(2, $DB->get_field('pdfworkspace_documents', 'sortorder', ['id' => $ids[2]]));
+        $this->assertEquals(2, $DB->get_field('pdfworkspace_documents', 'sortorder', ['id' => $ids[0]]));
+        $this->assertEquals(0, $DB->get_field('pdfworkspace_documents', 'sortorder', ['id' => $ids[2]]));
     }
 }

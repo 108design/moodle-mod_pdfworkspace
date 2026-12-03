@@ -210,7 +210,7 @@ final class compatibility_test extends \advanced_testcase {
     }
 
     /** Exercise the server callback, including the non-editing teacher boundary. */
-    public function test_inline_title_requires_manageactivities(): void {
+    public function test_inline_title_rejects_staff_without_workspace_management(): void {
         global $DB;
         $this->resetAfterTest();
         $course = $this->getDataGenerator()->create_course();

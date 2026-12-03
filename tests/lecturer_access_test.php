@@ -27,6 +27,7 @@ namespace mod_pdfworkspace;
 use mod_pdfworkspace\local\lecturer_access;
 
 defined('MOODLE_INTERNAL') || die();
+require_once($GLOBALS['CFG']->dirroot . '/mod/pdfworkspace/locallib.php');
 
 /** Regression tests for workspace responsibility without course editing rights. */
 final class lecturer_access_test extends \advanced_testcase {
@@ -279,6 +280,163 @@ final class lecturer_access_test extends \advanced_testcase {
         $this->expectException(\required_capability_exception::class);
         \mod_pdfworkspace\local\document_management::save($ctx, (object)['files' => 0]);
     }
+    /** Create an ordinary or protected stored PDF without depending on external conversion. */
+    private function saved_pdf($activity, $context, string $filename, int $position = 0, bool $protected = false): \stdClass {
+        global $DB;
+        $restrictedid = $protected ? $DB->insert_record('pdfworkspace_restricted', (object)[
+            'pdfworkspaceid' => $activity->id, 'title' => $filename, 'pagecount' => 1,
+        ]) : null;
+        $file = get_file_storage()->create_file_from_string([
+            'contextid' => $context->id, 'component' => 'mod_pdfworkspace',
+            'filearea' => $protected ? 'restrictedoriginal' : 'content', 'itemid' => $restrictedid ?? 0,
+            'filepath' => '/', 'filename' => $filename, 'mimetype' => 'application/pdf',
+        ], "%PDF-1.4\n%%EOF");
+        $id = $DB->insert_record('pdfworkspace_documents', (object)[
+            'pdfworkspaceid' => $activity->id, 'restrictedid' => $restrictedid,
+            'filepath' => '/', 'filename' => $filename, 'contenthash' => $file->get_contenthash(),
+            'sortorder' => $position, 'exportorder' => $position, 'exportincluded' => (int)!$protected,
+        ]);
+        $document = $DB->get_record('pdfworkspace_documents', ['id' => $id], '*', MUST_EXIST);
+        $document->id = (int)$id;
+        return $document;
+    }
+
+    public function test_assigned_staff_rename_tabs_without_receiving_protection_rights(): void {
+        global $DB;
+        [$a, $ctx, $owner] = $this->fixture();
+        $ordinary = $this->saved_pdf($a, $ctx, 'ordinary.pdf');
+        $protected = $this->saved_pdf($a, $ctx, 'protected.pdf', 1, true);
+        $this->setUser($owner);
+        foreach ([$ordinary, $protected] as $document) {
+            $editable = \pdfworkspace_inplace_editable('documenttitle', $document->id, 'Updated ' . $document->filename);
+            $this->assertInstanceOf(\core\output\inplace_editable::class, $editable);
+            $this->assertSame('Updated ' . $document->filename,
+                $DB->get_field('pdfworkspace_documents', 'displayname', ['id' => $document->id]));
+        }
+        $this->assertSame($protected->contenthash,
+            $DB->get_field('pdfworkspace_documents', 'contenthash', ['id' => $protected->id]));
+        foreach (['manage', 'download'] as $action) {
+            try {
+                if ($action === 'manage') {
+                    lecturer_access::require_manage_protected($ctx);
+                } else {
+                    \mod_pdfworkspace\local\restricted_documents::original($ctx, $protected->restrictedid);
+                }
+                $this->fail('Assignment must not grant protection rights');
+            } catch (\required_capability_exception $exception) {
+                $this->assertTrue($DB->record_exists('pdfworkspace_restricted', ['id' => $protected->restrictedid]));
+            }
+        }
+        $this->setAdminUser();
+        lecturer_access::require_manage_protected($ctx);
+        $this->assertSame($protected->contenthash,
+            \mod_pdfworkspace\local\restricted_documents::original($ctx, $protected->restrictedid)->get_contenthash());
+    }
+
+    public function test_document_table_orders_tabs_and_downloads_without_changing_activity_policy(): void {
+        global $DB;
+        [$a, $ctx, $owner] = $this->fixture();
+        $one = $this->saved_pdf($a, $ctx, 'one.pdf');
+        $two = $this->saved_pdf($a, $ctx, 'two.pdf', 1);
+        $protected = $this->saved_pdf($a, $ctx, 'protected.pdf', 2, true);
+        $before = $DB->get_record('pdfworkspace', ['id' => $a->id], '*', MUST_EXIST);
+        $this->setUser($owner);
+        \mod_pdfworkspace\local\document_management::save($ctx, (object)[
+            'exportorder_' . $one->id => 3, 'exportorder_' . $two->id => 1,
+            'exportorder_' . $protected->id => 2, 'exportincluded_' . $protected->id => 1,
+            'exportincluded_' . $one->id => 1, 'exportincluded_' . $two->id => 0,
+            'useworkspacedownload' => !$before->useworkspacedownload,
+            'useworkspacecomments' => !$before->useworkspacecomments, 'audience_student_public' => 1,
+            'lecturers' => [$owner->id], 'lecturerenabled' => 0, 'courseimporthide' => 1,
+        ]);
+        $this->assertSame([$two->id, $protected->id, $one->id], array_keys(\pdfworkspace_get_view_documents($a->id, $ctx->id)));
+        $this->assertSame([$one->id], array_keys(\pdfworkspace_workspace_documents($a->id)));
+        $after = $DB->get_record('pdfworkspace', ['id' => $a->id], '*', MUST_EXIST);
+        unset($before->timemodified, $after->timemodified);
+        $this->assertEquals($before, $after);
+        $this->assertEquals(2, $DB->count_records('pdfworkspace_lecturers', ['pdfworkspaceid' => $a->id]));
+        $this->assertEquals(0, $DB->get_field('pdfworkspace_documents', 'exportincluded', ['id' => $protected->id]));
+    }
+
+    public function test_assigned_staff_cannot_remove_marked_or_protected_pdfs_even_with_removal_capability(): void {
+        global $DB;
+        [$a, $ctx, $owner] = $this->fixture();
+        $marked = $this->saved_pdf($a, $ctx, 'marked.pdf');
+        $protected = $this->saved_pdf($a, $ctx, 'protected.pdf', 1, true);
+        $annotation = $DB->insert_record('pdfworkspace_annotations', (object)[
+            'pdfworkspaceid' => $a->id, 'documentid' => $marked->id, 'page' => 1, 'userid' => $owner->id,
+            'annotationtypeid' => $DB->get_field('pdfworkspace_annotationtypes', 'id', ['name' => 'pin'], MUST_EXIST),
+            'data' => '{}', 'audience' => 'public', 'timecreated' => time(),
+        ]);
+        $role = $DB->get_record('role', ['shortname' => 'teacher'], '*', MUST_EXIST);
+        assign_capability('mod/pdfworkspace:deleteannotateddocument', CAP_ALLOW, $role->id, $ctx->id);
+        $this->setUser($owner);
+        foreach ([$marked, $protected] as $document) {
+            try {
+                \mod_pdfworkspace\local\document_management::save($ctx, (object)['removedocument_' . $document->id => 1]);
+                $this->fail('Locked PDF was removed');
+            } catch (\moodle_exception $exception) {
+                $this->assertEquals($document->id, $DB->get_field('pdfworkspace_documents', 'id', ['id' => $document->id]));
+            }
+        }
+        $this->assertTrue($DB->record_exists('pdfworkspace_annotations', ['id' => $annotation]));
+        foreach (['protectuploads', 'protecteduploads'] as $field) {
+            try {
+                \mod_pdfworkspace\local\document_management::save($ctx, (object)[$field => 1]);
+                $this->fail('Protection settings were accepted by document maintenance');
+            } catch (\moodle_exception $exception) {
+                $this->assertSame('documentmanagement_protectedlocked', $exception->errorcode);
+            }
+        }
+    }
+
+    public function test_uploads_preserve_existing_order_and_ordinary_removal_keeps_other_documents(): void {
+        global $DB;
+        [$a, $ctx, $owner] = $this->fixture();
+        $one = $this->saved_pdf($a, $ctx, 'one.pdf', 2);
+        $two = $this->saved_pdf($a, $ctx, 'two.pdf', 0);
+        $protected = $this->saved_pdf($a, $ctx, 'protected.pdf', 1, true);
+        $this->setUser($owner);
+        $draft = file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_string(['contextid' => \context_user::instance($owner->id)->id,
+            'component' => 'user', 'filearea' => 'draft', 'itemid' => $draft, 'filepath' => '/',
+            'filename' => 'new.pdf'], "%PDF-1.4\n%%EOF");
+        \mod_pdfworkspace\local\document_management::save($ctx, (object)['files' => $draft]);
+        $new = $DB->get_record('pdfworkspace_documents', ['pdfworkspaceid' => $a->id, 'filename' => 'new.pdf'], '*', MUST_EXIST);
+        $new->id = (int)$new->id;
+        $this->assertSame([$two->id, $protected->id, $one->id, $new->id],
+            array_keys(\pdfworkspace_get_view_documents($a->id, $ctx->id)));
+        $this->assertEquals(0, $new->exportincluded);
+        \mod_pdfworkspace\local\document_management::save($ctx, (object)['removedocument_' . $one->id => 1]);
+        $this->assertFalse($DB->record_exists('pdfworkspace_documents', ['id' => $one->id]));
+        $this->assertSame([$two->id, $protected->id, $new->id], array_keys(\pdfworkspace_get_view_documents($a->id, $ctx->id)));
+    }
+
+    public function test_assignment_cannot_apply_selection_to_another_workspace(): void {
+        [$a, $ctx, $owner, $second, $colleague, $student, $course] = $this->fixture();
+        $other = $this->getDataGenerator()->create_module('pdfworkspace', ['course' => $course->id]);
+        $this->setUser($owner);
+        $this->expectException(\invalid_parameter_exception::class);
+        \pdfworkspace_save_workspace_selection((object)['id' => $other->id, 'coursemodule' => $a->cmid]);
+    }
+
+    public function test_assigned_staff_import_only_currently_available_course_pdfs(): void {
+        global $DB;
+        [$a, $ctx, $owner, $second, $colleague, $student, $course] = $this->fixture();
+        $folder = $this->getDataGenerator()->create_module('folder', ['course' => $course->id]);
+        $file = get_file_storage()->create_file_from_string([
+            'contextid' => \context_module::instance($folder->cmid)->id, 'component' => 'mod_folder',
+            'filearea' => 'content', 'itemid' => 0, 'filepath' => '/', 'filename' => 'import.pdf',
+            'mimetype' => 'application/pdf',
+        ], "%PDF-1.4\n%%EOF");
+        $this->setUser($owner);
+        \mod_pdfworkspace\local\document_management::save($ctx, (object)['courseimportfiles' => [$file->get_id()]]);
+        $this->assertTrue($DB->record_exists('pdfworkspace_documents', ['pdfworkspaceid' => $a->id, 'filename' => 'import.pdf']));
+        set_coursemodule_visible($folder->cmid, 0);
+        $this->expectException(\moodle_exception::class);
+        \mod_pdfworkspace\local\document_management::save($ctx, (object)['courseimportfiles' => [$file->get_id()]]);
+    }
+
     public function test_invalid_upload_rolls_back_without_changing_assignments(): void {
         global $DB;
         [$a, $ctx, $owner] = $this->fixture();

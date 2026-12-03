@@ -86,6 +86,7 @@
 "/classes/local/document_navigation.php" -export-ignore -export-subst
 "/classes/local/document_reader.php" -export-ignore -export-subst
 "/classes/local/document_removal.php" -export-ignore -export-subst
+"/classes/local/document_settings.php" -export-ignore -export-subst
 "/classes/local/lecturer_access.php" -export-ignore -export-subst
 "/classes/local/print_images.php" -export-ignore -export-subst
 "/classes/local/question_analysis.php" -export-ignore -export-subst
@@ -124,14 +125,13 @@
 "/docs/branding" export-ignore -export-subst
 "/docs/branding/logo.svg" export-ignore -export-subst
 "/docs/screenshots" export-ignore -export-subst
-"/docs/screenshots/pdf-workspace-download-options.jpg" export-ignore -export-subst
+"/docs/screenshots/pdf-document-list.jpg" export-ignore -export-subst
+"/docs/screenshots/pdf-navigation.jpg" export-ignore -export-subst
+"/docs/screenshots/pdf-questions-overview.jpg" export-ignore -export-subst
+"/docs/screenshots/pdf-reader-discussion.jpg" export-ignore -export-subst
+"/docs/screenshots/pdf-responsibilities.jpg" export-ignore -export-subst
 "/docs/screenshots/pdf-workspace-import-course-pdfs.png" export-ignore -export-subst
 "/docs/screenshots/pdf-workspace-manage-saved-pdfs.png" export-ignore -export-subst
-"/docs/screenshots/pdf-workspace-marker.jpg" export-ignore -export-subst
-"/docs/screenshots/pdf-workspace-new-comment.jpg" export-ignore -export-subst
-"/docs/screenshots/pdf-workspace-new-comment2.jpg" export-ignore -export-subst
-"/docs/screenshots/pdf-workspace-new2.jpg" export-ignore -export-subst
-"/docs/screenshots/pdf-workspace-reply.jpg" export-ignore -export-subst
 "/docs/screenshots/pdf-workspace-settings.jpg" export-ignore -export-subst
 "/documents.php" -export-ignore -export-subst
 "/download_annotated.php" -export-ignore -export-subst
