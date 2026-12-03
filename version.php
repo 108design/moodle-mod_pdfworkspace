@@ -26,7 +26,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_pdfworkspace';
-$plugin->version   = 2026120301;
+$plugin->version   = 2026120302;
 $plugin->release   = '1.33.1';
 $plugin->requires  = 2021051700;
 $plugin->maturity  = MATURITY_STABLE;
