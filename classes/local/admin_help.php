@@ -226,7 +226,8 @@ final class admin_help {
             $options .= \html_writer::tag('option', $label, ['value' => $topic]);
             $articles .= \html_writer::tag('article', \html_writer::tag('h3', $label, ['class' => 'h5', 'tabindex' => '-1'])
                 . get_string($topic === 'activitysettings' ? 'adminhelp_documentsettings_article'
-                    : 'adminhelp_' . $topic . '_article', 'mod_pdfworkspace',
+                    : ($topic === 'downloads' ? 'adminhelp_documentdownloads_article'
+                        : 'adminhelp_' . $topic . '_article'), 'mod_pdfworkspace',
                     $topic === 'lecturers' ? role_labels::names($PAGE->context) : null), [
                     'data-pdfworkspace-help-article' => $topic, 'hidden' => 'hidden',
                 ]);

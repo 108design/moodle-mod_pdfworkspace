@@ -1,5 +1,9 @@
 ## 1.33.1 - 2026-12-03
 
+## 1.33.2 (2026120304) - 2026-12-03
+
+- Update download guidance to match the shared order of document tabs and combined downloads.
+
 - Use separate language identifiers for the updated document-management wording, retaining
   the previous texts for older plugin versions.
 
