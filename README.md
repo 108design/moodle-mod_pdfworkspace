@@ -115,6 +115,17 @@ cannot be replaced or removed through this form; contact course administration
 when they need replacing. Responsibilities and download and communication rules
 remain in the activity settings.
 
+### Open a password-protected PDF
+
+If a PDF requires an opening password, both readers ask for it in the browser.
+Enter the password to open that document, retry if it is incorrect, or cancel
+to return to the workspace. The password stays in the current browser session;
+the plugin does not save it or send it to Moodle.
+
+This does not grant additional access to documents or original downloads.
+Server-side combined exports and protected-page conversion do not receive the
+browser password and still require documents they can process independently.
+
 ### Restrict access to PDF originals
 
 In the activity settings, add the files in the usual PDF upload field and select
@@ -161,10 +172,10 @@ The viewer's download menu separates the current PDF from the entire workspace.
 Original PDFs and comments-only downloads are available separately from combined
 PDFs containing visible markings and comments.
 
-In the activity settings, use the PDF list to select documents for workspace
-downloads and arrange their download order. This order is independent of the
-viewer tabs. Initial PDFs are included; PDFs uploaded later start excluded and
-can be selected after saving. Document names become bookmarks in the combined PDF.
+Use the PDF list in the activity settings or **Manage documents** to select
+documents for combined downloads and set their order in both the workspace and
+downloads. PDFs uploaded later start excluded from combined downloads and can be
+selected after saving. Document names become bookmarks in the combined PDF.
 
 The capabilities `mod/pdfworkspace:downloadworkspace` and
 `mod/pdfworkspace:downloadworkspacecomments` control the two workspace download
