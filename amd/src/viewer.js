@@ -71,7 +71,7 @@ export async function init(
     initControls();
     let pdfRenderer;
     try {
-        pdfRenderer = await import(M.cfg.wwwroot + '/mod/pdfworkspace/shared/pdf-renderer.mjs?v=2026111908');
+        pdfRenderer = await import(M.cfg.wwwroot + '/mod/pdfworkspace/shared/pdf-renderer.mjs?v=20261204-password-prompt');
     } catch (error) {
         console.error('PDF Workspace renderer could not be loaded', error);
         document.getElementById('viewer').textContent = M.util.get_string('error:openingPDF', 'pdfworkspace');
@@ -1641,6 +1641,12 @@ export async function init(
                                 });
                             },
                             function rejected(err) {
+                                if (generation !== renderGeneration) { return; }
+                                if (pdfRenderer.isPasswordCancelled(err)) {
+                                    pdfDocumentPromise = null;
+                                    pdfRenderer.showPasswordCancelled(viewer, render);
+                                    return;
+                                }
                                 let child = document.createElement('div');
                                 child.innerHTML = M.util.get_string('error:openingPDF', 'pdfworkspace');
                                 document.getElementById('viewer').appendChild(child);

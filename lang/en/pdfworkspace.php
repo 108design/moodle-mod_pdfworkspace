@@ -835,3 +835,17 @@ $string['documentmanagement_protectedlocked'] = 'Protected PDFs can only be adde
 $string['documentprotectedlocked'] = 'Protected PDFs can only be added or removed through the activity administration with the required permission.';
 
 $string['adminhelp_documentdownloads_article'] = '<p>The download menu offers the original document, comments and combined variants where settings and permissions allow them. Exports include only markings and comments you may see. Content already present in the original PDFs is retained.</p><p>Workspace downloads use the selected documents. The saved document order applies to the PDF tabs and both combined downloads; unchecked PDFs remain visible in the workspace. Combined exports need the configured local Python tools; formulas use the local Moodle TeX renderer.</p>';
+
+// Browser-only opening passwords; neutral DE values are inherited by DE_DU.
+$string['pdfpassword_title'] = 'PDF password';
+$string['pdfpassword_description'] = 'This PDF requires an opening password.';
+$string['pdfpassword_label'] = 'Password';
+$string['pdfpassword_help'] = 'The password is used only to open this PDF in the current browser view. PDF Workspace does not save it or send it to the Moodle server.';
+$string['pdfpassword_incorrect'] = 'The password is incorrect. Try again.';
+$string['pdfpassword_open'] = 'Open PDF';
+$string['pdfpassword_cancel'] = 'Cancel';
+$string['pdfpassword_cancelled'] = 'Opening this PDF was cancelled.';
+$string['pdfpassword_retry'] = 'Try again';
+$string['adminhelp_pdfpassword'] = 'Opening a PDF with a password';
+$string['adminhelp_pdfpassword_help'] = 'Enter the PDF opening password when prompted. This does not change workspace access or file protection.';
+$string['adminhelp_pdfpassword_article'] = '<p>When a PDF asks for an opening password, enter it and choose "Open PDF". "Cancel" leaves it closed. "Try again" opens the prompt again. An incorrect password can be entered again.</p><p>PDF Workspace does not save the password or send it to the Moodle server. The original PDF stays encrypted and workspace permissions still apply. The password entered in this viewer is not available to server-side combined downloads or protected-page conversion.</p>';

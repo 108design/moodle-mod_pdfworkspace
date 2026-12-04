@@ -62,7 +62,7 @@ final class document_reader {
                 'data-pdfworkspace-reader' => $url->out(false),
                 'data-error' => get_string('error:openingPDF', 'pdfworkspace')]);
             $html .= \html_writer::tag('script', '', ['type' => 'module',
-                'src' => (new \moodle_url('/mod/pdfworkspace/shared/document-reader.mjs', ['v' => 2026120100]))->out(false)]);
+                'src' => (new \moodle_url('/mod/pdfworkspace/shared/document-reader.mjs', ['v' => '20261204-password-prompt']))->out(false)]);
         }
         return $html;
     }

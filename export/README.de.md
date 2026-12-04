@@ -33,7 +33,7 @@ in getrennten Schritten hoch und speichere jeweils. Pro geschützter Datei gelte
 500 Seiten, 64 MiB für das Original und 256 MiB für die Seitenbilder als
 Obergrenzen. Die Uploadgrenzen von Moodle und PHP gelten zusätzlich.
 
-Moodles Cron verarbeitet pro Website jeweils eine geschützte PDF im Hintergrund.
+Moodles Cron verarbeitet pro Website jeweils ein geschütztes PDF im Hintergrund.
 Die Aktivitätseinstellungen zeigen den Status und gegebenenfalls den Fehlergrund.
 Fertige JPEG-Seitenbilder werden beim Lesen seitenweise geladen. Ein Schloss im Dokumenttab
 kennzeichnet das geschützte PDF. Zeichenwerkzeuge und Diskussionen an den

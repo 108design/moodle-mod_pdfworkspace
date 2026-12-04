@@ -29,7 +29,7 @@ defined('MOODLE_INTERNAL') || die();
 /** Contextual settings help, following the standalone Frontpage panel contract. */
 final class admin_help {
     private const TOPICS = ['overview', 'exports', 'courseoverview', 'viewer', 'downloads', 'discussion', 'moderation',
-        'documentnavigation', 'activityoverview', 'activitysettings', 'questiondashboard', 'recentanswers', 'courseimport', 'aipilot',
+        'documentnavigation', 'pdfpassword', 'activityoverview', 'activitysettings', 'questiondashboard', 'recentanswers', 'courseimport', 'aipilot',
         'restricteddocuments', 'restrictedupload', 'restrictedsetup', 'lecturers', 'documentmanagement'];
     private static array $topics = ['overview', 'exports'];
     private static string $titlekey = 'adminhelp';
@@ -100,10 +100,10 @@ final class admin_help {
             self::$topics = ['aipilot'];
         }
         if ($activityview) {
-            self::$topics = ['viewer', 'documentnavigation', 'activityoverview', 'discussion', 'downloads'];
+            self::$topics = ['viewer', 'documentnavigation', 'pdfpassword', 'activityoverview', 'discussion', 'downloads'];
             $action = \pdfworkspace_request_action();
             if (str_starts_with($action, 'overview')) {
-                self::$topics = ['activityoverview', 'viewer', 'documentnavigation', 'discussion', 'downloads'];
+                self::$topics = ['activityoverview', 'viewer', 'documentnavigation', 'pdfpassword', 'discussion', 'downloads'];
             }
             if (has_capability('mod/pdfworkspace:viewquestions', $PAGE->context)
                     && \mod_pdfworkspace\visibility::is_staff($PAGE->context, $USER->id)) {

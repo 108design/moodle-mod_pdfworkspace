@@ -1135,3 +1135,51 @@
     .pdfworkspace-documentpicker > summary { display: block; }
     .pdfworkspace-documentpicker-panel { width: 100%; max-width: 100%; }
 }
+
+/* Browser-local password entry for ordinary encrypted PDFs. */
+.pdfworkspace-password-dialog {
+    width: 28rem;
+    max-width: calc(100vw - 2rem);
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 0;
+    border-radius: .5rem;
+    overflow: auto;
+    color: inherit;
+}
+.pdfworkspace-password-dialog .modal-content {
+    margin: 0;
+    border: 0;
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #212529);
+}
+.pdfworkspace-password-dialog :is(.modal-header, .modal-body, .modal-footer) {
+    padding: 1rem;
+}
+.pdfworkspace-password-dialog .modal-header {
+    border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+}
+.pdfworkspace-password-dialog .modal-title {
+    margin: 0;
+}
+.pdfworkspace-password-dialog .modal-footer {
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+}
+.pdfworkspace-password-dialog::backdrop {
+    background: rgb(0 0 0 / 45%);
+}
+.pdfworkspace-password-dialog .modal-footer,
+.pdfworkspace-password-cancelled {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+}
+.pdfworkspace-password-dialog .modal-body > label {
+    display: block;
+    margin-bottom: .5rem;
+}
+.pdfworkspace-password-dialog .form-text {
+    display: block;
+    margin-top: .5rem;
+}

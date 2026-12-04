@@ -21,7 +21,8 @@
  * @copyright 2026 Andreas Giesen <andreas@108design.com>
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import {loadDocument, renderTextLayer} from './pdf-renderer.mjs';
+import {loadDocument, renderTextLayer, isPasswordCancelled, showPasswordCancelled}
+    from './pdf-renderer.mjs?v=20261204-password-prompt';
 
 for (const root of document.querySelectorAll('[data-pdfworkspace-reader]')) {
     const select = root.querySelector('select');
@@ -31,7 +32,13 @@ for (const root of document.querySelectorAll('[data-pdfworkspace-reader]')) {
     let rendering = false;
     let requested = true;
     let pdf;
+    const loadingMessage = status.textContent;
     const fail = error => {
+        if (isPasswordCancelled(error)) {
+            status.textContent = '';
+            showPasswordCancelled(surface, load);
+            return;
+        }
         status.textContent = root.dataset.error;
         console.error('PDF Workspace document reader', error);
     };
@@ -72,22 +79,26 @@ for (const root of document.querySelectorAll('[data-pdfworkspace-reader]')) {
         }
     };
     select.addEventListener('change', render);
-    try {
-        pdf = await loadDocument(root.dataset.pdfworkspaceReader);
-        for (let page = 1; page <= pdf.numPages; page++) {
-            select.add(new Option(String(page), String(page)));
-        }
-        select.disabled = false;
-        let lastWidth = 0;
-        new ResizeObserver(entries => {
-            const width = Math.floor(entries[0].contentRect.width);
-            if (width > 0 && width !== lastWidth) {
-                lastWidth = width;
-                render();
+    const load = async () => {
+        status.textContent = loadingMessage;
+        try {
+            pdf = await loadDocument(root.dataset.pdfworkspaceReader);
+            for (let page = 1; page <= pdf.numPages; page++) {
+                select.add(new Option(String(page), String(page)));
             }
-        }).observe(surface);
-        await render();
-    } catch (error) {
-        fail(error);
-    }
+            select.disabled = false;
+            let lastWidth = 0;
+            new ResizeObserver(entries => {
+                const width = Math.floor(entries[0].contentRect.width);
+                if (width > 0 && width !== lastWidth) {
+                    lastWidth = width;
+                    render();
+                }
+            }).observe(surface);
+            await render();
+        } catch (error) {
+            fail(error);
+        }
+    };
+    await load();
 }

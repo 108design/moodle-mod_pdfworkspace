@@ -23,14 +23,17 @@
  */
 
 // Keep the Mozilla distribution unmodified and all document assets on this site.
-import {getDocument, GlobalWorkerOptions, TextLayer, version} from './pdfjs/pdf.mjs';
+import {getDocument, GlobalWorkerOptions, PasswordResponses, TextLayer, version} from './pdfjs/pdf.mjs';
+
+import {requestPassword, PasswordCancelledError} from './password-dialog.mjs';
+export {isPasswordCancelled, showPasswordCancelled} from './password-dialog.mjs';
 
 const assets = new URL('./pdfjs/', import.meta.url);
 GlobalWorkerOptions.workerSrc = new URL('pdf.worker.mjs', assets).href;
 export {version};
 
 export function loadDocument(url) {
-    return getDocument({
+    const task = getDocument({
         url,
         cMapUrl: new URL('cmaps/', assets).href,
         cMapPacked: true,
@@ -39,7 +42,46 @@ export function loadDocument(url) {
         iccUrl: new URL('iccs/', assets).href,
         // Embedded PDF JavaScript is not needed for annotation.
         isEvalSupported: false,
-    }).promise;
+    });
+    const controller = new AbortController();
+    let cancelled = false;
+    let destroyed = false;
+    const destroy = () => {
+        if (!destroyed) {
+            destroyed = true;
+            void task.destroy().catch(() => {});
+        }
+    };
+    let rejectCancellation;
+    const cancellation = new Promise((resolve, reject) => { rejectCancellation = reject; });
+    const cancel = () => {
+        if (cancelled) {
+            return;
+        }
+        cancelled = true;
+        controller.abort();
+        rejectCancellation(new PasswordCancelledError());
+        destroy();
+    };
+    task.onPassword = (updatePassword, reason) => {
+        requestPassword({incorrect: reason === PasswordResponses.INCORRECT_PASSWORD, signal: controller.signal})
+            .then(password => {
+                if (!cancelled) {
+                    updatePassword(password);
+                }
+            }, cancel);
+    };
+    window.addEventListener('pagehide', cancel, {once: true});
+    return Promise.race([task.promise, cancellation]).then(pdf => {
+        // A loaded viewer may enter the browser back/forward cache. Keep that document usable.
+        window.removeEventListener('pagehide', cancel);
+        return pdf;
+    }, error => {
+        window.removeEventListener('pagehide', cancel);
+        controller.abort();
+        destroy();
+        throw error;
+    });
 }
 
 /**
