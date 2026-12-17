@@ -1,3 +1,20 @@
+## 1.37.1 - 2026-12-17
+
+- Clarify the export maintenance instructions in the informal German help.
+
+## 1.37.0 - 2026-12-17
+
+- Search longer recipient lists when sharing personal markings.
+- Update the Python dependencies for combined PDF downloads. Administrators using this feature should install the new versions from `export/requirements.txt` and test the export before switching environments. Updating the Moodle plugin alone leaves the Python environment unchanged.
+
+## 1.36.2 - 2026-12-05
+
+- Clarify the incorrect-password message in formal German.
+
+## 1.36.1 - 2026-12-05
+
+- Clarify the incorrect-password message in German (personal).
+
 ## 1.33.1 - 2026-12-03
 
 ## 1.33.2 (2026120304) - 2026-12-03

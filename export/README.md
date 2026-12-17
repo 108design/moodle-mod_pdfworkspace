@@ -65,8 +65,7 @@ bookmarks.
 
 The ordinary viewer, original-PDF and comments-only downloads do not need Python.
 Combined PDF and workspace downloads use Python 3.11+ with pypdf, ReportLab and the cryptography AES backend.
-`requirements.txt` installs the pinned pypdf and ReportLab versions; the `crypto` extra
-installs the AES dependency. The operating system must provide Python and its `venv`
+The operating system must provide Python and its `venv`
 module (for example, `python3-venv` on Debian/Ubuntu).
 
 Create a dedicated virtual environment **outside every public web root**. Do not
@@ -113,17 +112,41 @@ as the **same service account** before trying a download:
 /srv/pdfworkspace-export/venv/bin/python -c 'import pypdf, reportlab, cryptography; from cryptography.hazmat.primitives.ciphers import Cipher, algorithms; print("PDF export dependencies available")'
 ```
 
-After plugin updates, review `requirements.txt` and install any dependency changes in
-this separate environment. Back up the plugin setting and keep a record of installed
-dependency versions. A plugin reinstall alone does not install Python libraries.
+## Security and routine maintenance
+
+The server administrator maintains Python, Poppler and every package in the virtual
+environment, including Pillow, indirect dependencies and tools such as pip.
+Check security notices between Moodle and plugin updates as well. Installing the plugin
+ZIP leaves these components unchanged.
+
+`requirements.txt` sets minimum versions for fixes and compatibility. Each upper
+bound excludes the next major version until it has been tested. For the versions used
+in the export tests, see [the tested configuration](requirements-tested.txt). To
+reproduce it, add `-c export/requirements-tested.txt` to the installation command
+from the plugin directory. Check for newer security fixes before reusing that snapshot.
+
+1. Record the current interpreter path and keep the old environment intact. Create
+   a second environment outside the web root with `--copies`. Update pip there and
+   install the requirements. Check Python and Poppler separately through the operating
+   system's package manager.
+2. Run `python -m pip check` with the new interpreter to check dependency compatibility.
+   Use [pip-audit](https://pypi.org/project/pip-audit/) from a separate tools environment
+   with `--path` pointing to the new environment's `site-packages` directory to check
+   the installed versions for known vulnerabilities. The advisory service receives
+   package names and versions. Review findings before proceeding.
+3. As the Moodle service account, run the new interpreter with
+   `tests/combined_export_test.py` from the plugin directory. Check a combined download
+   with sample PDFs, an AES-encrypted PDF that opens without a password, and comments.
+4. Switch the interpreter path in Moodle only after these checks pass. Repeat the
+   download. If it fails, restore the previous path.
 
 ## Encrypted source PDFs
 
 An encrypted PDF that opens without a password is accepted when decryption with an
-empty password succeeds. PDFs requiring an
-opening password remain unsupported; the plugin has no password-entry feature.
+empty password succeeds. The server cannot combine PDFs that require an
+opening password. It has no access to the password entered in the viewer.
 AES requires the cryptography backend described above. See the
-[pypdf encryption guide](https://pypdf.readthedocs.io/en/6.10.0/user/encryption-decryption.html).
+[pypdf encryption guide](https://pypdf.readthedocs.io/en/stable/user/encryption-decryption.html).
 
 Native PDF notes contain plain text, author and date. Rich comment formatting and
 embedded images are not reproduced in the native note; the separate comments PDF/CSV

@@ -96,9 +96,7 @@ python3 -m venv --copies /srv/pdfworkspace-export/venv
 /srv/pdfworkspace-export/venv/bin/python -m pip check
 ```
 
-`requirements.txt` legt die pypdf- und ReportLab-Versionen fest. Der Zusatz
-`pypdf[crypto]` installiert auch die benötigte AES-Bibliothek. Führe die Einrichtung
-mit dem Konto durch, das diese Umgebung verwaltet.
+Führe die Einrichtung mit dem Konto durch, das diese Umgebung verwaltet.
 
 Das Konto, unter dem Moodle-PHP läuft, muss die Verzeichnisse betreten, die
 Bibliotheken und das Exportskript lesen und den Interpreter ausführen können.
@@ -128,17 +126,44 @@ Prüfe die Bibliotheken ebenfalls **mit dem Moodle-Servicekonto**:
 
 Der kombinierte Download wird angeboten, wenn der konfigurierte Interpreter
 ausführbar ist, PHP Prozesse starten darf und die bestehenden Download-Berechtigungen
-es zulassen. Nach Plugin-Updates prüfst Du `requirements.txt` und installierst
-geänderte Abhängigkeiten in dieser separaten Umgebung. Sichere die Pfadeinstellung
-und dokumentiere die installierten Bibliotheksversionen. Die Installation des
-Plugin-ZIPs allein richtet keine Python-Bibliotheken ein.
+es zulassen.
+
+## Sicherheit und regelmäßige Wartung
+
+Die Serveradministration hält Python, Poppler und alle Pakete der virtuellen Umgebung
+aktuell. Dazu gehören auch Pillow, indirekte Abhängigkeiten und Werkzeuge wie pip.
+Prüfe die Sicherheitshinweise auch zwischen Moodle- und Plugin-Updates. Bei der
+Installation des Plugin-ZIPs bleiben diese Komponenten unverändert.
+
+`requirements.txt` gibt Mindestversionen für Sicherheitskorrekturen und Kompatibilität
+vor. Die Obergrenzen schließen die jeweils nächste Hauptversion aus, bis sie getestet
+ist. Die [getestete Konfiguration](requirements-tested.txt) hält die genauen Versionen
+fest. Um diesen Stand nachzustellen, ergänze im Plugin-Verzeichnis den Installationsbefehl
+um `-c export/requirements-tested.txt`. Prüfe vorab, ob es neuere Sicherheitskorrekturen gibt.
+
+1. Notiere den bisherigen Interpreterpfad und bewahre die alte Umgebung auf. Lege
+   außerhalb des Webroots mit `--copies` eine zweite Umgebung an. Aktualisiere darin
+   pip und installiere die Abhängigkeiten. Prüfe Python und Poppler separat über die
+   Paketverwaltung des Betriebssystems.
+2. Prüfe mit dem neuen Interpreter und `python -m pip check`, ob die Abhängigkeiten
+   zusammenpassen. Mit [pip-audit](https://pypi.org/project/pip-audit/) kannst Du die
+   installierten Versionen auf bekannte Lücken prüfen. Starte es aus einer separaten
+   Werkzeugumgebung und gib mit `--path` das Verzeichnis `site-packages` der neuen
+   Umgebung an. Der Abfragedienst erhält Paketnamen und Versionen. Kläre die Befunde
+   vor der Umstellung.
+3. Führe im Plugin-Verzeichnis unter dem Moodle-Servicekonto den Test
+   `tests/combined_export_test.py` mit dem neuen Interpreter aus. Prüfe einen kombinierten
+   Download mit Beispiel-PDFs, einem AES-verschlüsselten PDF ohne Öffnungspasswort und
+   Kommentaren.
+4. Ändere erst nach erfolgreichen Tests den Interpreterpfad in Moodle. Wiederhole den
+   Download. Falls er fehlschlägt, trage den bisherigen Pfad wieder ein.
 
 ## Verschlüsselte PDFs
 
 Verschlüsselte PDFs, die sich ohne Öffnungspasswort lesen lassen, werden akzeptiert,
 wenn die Entschlüsselung mit einem leeren Passwort gelingt.
-PDFs, die tatsächlich ein Öffnungspasswort benötigen, werden weiter abgewiesen;
-eine Passworteingabe ist im Plugin nicht vorgesehen. Für AES ist die oben genannte
+Der Server kann PDFs mit Öffnungspasswort nicht in den kombinierten Download
+aufnehmen. Er hat keinen Zugriff auf das im Viewer eingegebene Passwort. Für AES ist die oben genannte
 cryptography-Bibliothek nötig.
 
 Der Download erzeugt eine neue PDF-Datei; die gespeicherte Originaldatei bleibt

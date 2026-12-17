@@ -6,6 +6,8 @@
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import {call} from 'core/ajax';
+import Autocomplete from 'core/form-autocomplete';
+import Notification from 'core/notification';
 
 const EXTENT = 10000;
 const MAX_POINTS = 300;
@@ -24,6 +26,14 @@ export const init = () => {
     const status = root.querySelector('[role="status"]');
     const audience = root.querySelector('[data-mark-audience]');
     const recipient = root.querySelector('[data-mark-recipient]');
+    if (recipient && recipient.options.length >= 15) {
+        const label = recipient.closest('label');
+        const caption = label.firstChild.textContent.trim();
+        recipient.id = 'pdfworkspace-mark-recipient';
+        Autocomplete.enhance('#' + recipient.id, false, false, caption).then(() => {
+            label.querySelector('input')?.setAttribute('aria-label', caption);
+        }).catch(Notification.exception);
+    }
     const text = root.querySelector('[data-mark-text]');
     const commentForm = root.querySelector('[data-mark-comment]');
     const thread = root.querySelector('[data-mark-thread]');
@@ -149,6 +159,7 @@ export const init = () => {
         }
     }));
     controls.forEach(control => control.addEventListener('input', refresh));
+    recipient?.addEventListener('change', refresh);
     const activateMark = event => {
         const mark = event.target.closest('[data-markid]');
         if (tool || busy || !mark) {
