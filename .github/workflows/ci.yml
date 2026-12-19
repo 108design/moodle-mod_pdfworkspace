@@ -49,6 +49,12 @@ jobs:
         run: moodle-plugin-ci validate
       - name: Upgrade savepoints
         run: moodle-plugin-ci savepoints
+      - name: Configure PDF check runtime
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pdfworkspace-python"
+          "$RUNNER_TEMP/pdfworkspace-python/bin/python" -m pip install -r plugin/export/requirements.txt -c plugin/export/requirements-tested.txt
+          "$RUNNER_TEMP/pdfworkspace-python/bin/python" -m pip check
+          echo "PDFWORKSPACE_QA_PYTHON=$RUNNER_TEMP/pdfworkspace-python/bin/python" >> "$GITHUB_ENV"
       - name: Plugin PHPUnit suite
         run: moodle-plugin-ci phpunit --fail-on-warning
 
