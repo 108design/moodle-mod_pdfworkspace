@@ -111,6 +111,8 @@ Click a preview to open the full-size screenshot.
 - Multiple PDFs in one activity, with a tab for each document.
 - A separate "Files" tab for uploads, course imports, document order and download selection.
 - An "Accessibility" tab with background PDF checks, grouped findings and source-editing guidance.
+- Optional text reading versions of protected PDFs, enabled separately and approved for each upload.
+- Keyboard access to viewer controls and page navigation, with tagged-PDF reading order and headings where supported.
 - Drawing, highlighting, text, pin and area markings, with optional comment threads.
 - Configurable visibility for participant and staff annotations.
 - An overview of questions, answers, your own posts and reports.
@@ -136,6 +138,11 @@ Choose a document tab, select an annotation tool and mark the PDF. A marking can
 stand on its own or start a comment thread. The activity settings control which
 audiences participants and staff may select. Replies keep the thread's audience.
 
+Use Tab to reach viewer controls and the page-number field, then press Enter to
+open the chosen page. Focus the document area to scroll with the keyboard. For
+tagged PDFs, the viewer uses the reading order and headings defined in the file
+where possible. Fullscreen returns to the previous focus when closed with Escape.
+
 People with document-management permission can change the displayed document names.
 
 ### Find documents in large workspaces
@@ -156,6 +163,8 @@ attachments. Participant access remains unchanged, and personal private notes st
 private. Course administrators configure responsibilities and keep their management
 access. The labels follow the course's role names.
 
+### Manage files independently of activity settings
+
 Open "Files" to upload PDFs, import eligible course documents and manage display
 names, document order and combined-download selection. Changes to order, selection
 and removals take effect with "Save files", independently of activity settings.
@@ -170,17 +179,38 @@ remain in the activity settings.
 ### Review PDF findings
 
 After saving an upload or import, a dismissible dialog shows its background-check
-status. Open "Accessibility" to review findings or check an existing PDF without
-saving activity settings. The tab badge draws attention to findings, queued checks
-and unchecked PDFs. Each finding includes a type, suggested review priority and
-guidance for correcting the source. Automated findings cannot confirm accessibility;
-review the source and reading order even when no findings are reported.
+status. Open **Accessibility** to review each PDF, filter statuses or check existing
+documents without saving activity settings. The tab badge draws attention to
+findings and pending checks; unchecked and incomplete documents remain identifiable.
 
-Background checks use Moodle cron and the configured Python export interpreter.
-They cover up to 500 pages and 64 MiB per PDF. See the [server setup](export/README.md).
-Protected text reading versions require both the site-wide permission and explicit
-approval by someone allowed to manage protection for that upload. They start disabled.
-Original-file download permissions remain separate.
+Checks look for missing title or language, document structure, the tagged flag and
+pages without detected text. Findings use type icons, colour and suggested review
+priorities, with guidance for correcting the source. Priorities suggest where to
+start; they do not measure the effect of a barrier or assess the whole document.
+Automated results cannot confirm accessibility. Review the source and reading order
+manually, even without findings. Intentional blank pages may produce a text warning.
+
+Automatic checks are enabled by default and use Moodle cron and the configured
+Python export interpreter. They cover up to 500 pages and 64 MiB per PDF. A queued
+or partly checked PDF is not a completed result. Checks leave the source unchanged;
+site and course upload limits apply separately. See the [server setup](export/README.md).
+
+### Read an approved text version of a protected PDF
+
+Reading versions start disabled. Site administration must first enable **Allow
+reading versions of protected PDFs**. A person with protection-management permission
+can then choose **Protected with reading version** under **Protection for new PDFs**
+in **Files**, explicitly approving the text version for that upload batch.
+
+Open **Reading version** above the viewer to read or copy text for the current page.
+The text follows page changes. Preparation supports simple tagged text; some PDFs
+cannot provide a reading version. If it is unavailable after processing, ask the
+course team for an accessible copy. Check wording and order against the page image.
+
+Anyone with document access can copy this text, including text that may be hard to
+see on the image. Review the source before approving a reading version. Downloading
+the original PDF still requires its separate permission. Turning off the site-wide
+reading-version setting hides all reading versions.
 
 ### Open a password-protected PDF
 
@@ -209,7 +239,8 @@ server configuration and backup guidance.
 
 ### Import PDFs from the course
 
-In "Files", choose individual course PDFs or course sections to import their eligible PDFs. The picker finds locally stored PDF files in visible File and Folder
+In "Files", choose individual course PDFs or course sections to import their eligible
+PDFs. The picker finds locally stored PDF files in visible File and Folder
 resources and in other PDF Workspace activities in the same course. Sources and
 their sections must be unrestricted and shown on the course page. For another
 workspace, you also need permission to view it and manage its files. The import
@@ -240,8 +271,8 @@ PDFs containing visible markings and comments.
 
 Use **Files** to select documents for combined downloads and set their order
 in both the workspace and downloads. Choose **Save files** to apply the visible
-order, selection and pending removals. PDFs uploaded later start excluded from combined downloads and can be
-selected after saving. Document names become bookmarks in the combined PDF.
+order, selection and pending removals. PDFs uploaded later start excluded from
+combined downloads and can be selected after saving. Document names become bookmarks in the combined PDF.
 
 The capabilities `mod/pdfworkspace:downloadworkspace` and
 `mod/pdfworkspace:downloadworkspacecomments` control the two workspace download
@@ -261,9 +292,9 @@ page images when a protected PDF is saved. See the setup steps in
 [English](export/README.md#protected-pdf-setup) or
 [German](export/README.de.md#geschützte-pdfs-einrichten).
 
-### Server requirements for combined downloads
+### Server requirements for PDF checks and combined downloads
 
-Combined PDF and workspace downloads additionally require **Python 3.11+ on the
+PDF checks and combined PDF or workspace downloads require **Python 3.11+ on the
 Moodle server**, with **pypdf, ReportLab and cryptography for AES-encrypted PDFs**.
 Install the pinned packages from [export/requirements.txt](export/requirements.txt)
 in a separate virtual environment outside the public web directory, and configure
@@ -281,8 +312,8 @@ See [server setup in English](export/README.md) or
 
 PDFs, markings, comment content and attachments are stored within Moodle,
 with author and selected-recipient references, subscriptions, votes and reports.
-The plugin supports Moodle Privacy API export and erasure. Combined downloads
-are generated locally on the Moodle server and apply the requesting user's
+The plugin supports Moodle Privacy API export and erasure. PDF checks and reading-version preparation run locally on the Moodle server.
+Combined downloads are generated there too and apply the requesting user's
 visibility permissions.
 
 ## Maintainer and origin
