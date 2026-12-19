@@ -70,7 +70,7 @@ if ($processing && ($canmanage || !$documents)) {
     $notices .= $OUTPUT->notification(get_string('restrictedprocessing', 'pdfworkspace'), 'info', false);
 }
 if ($canmanage && count($pending) > count($processing)) {
-    $settings = new moodle_url('/course/modedit.php', ['update' => $cm->id]);
+    $settings = new moodle_url('/mod/pdfworkspace/documents.php', ['id' => $cm->id]);
     $link = html_writer::link($settings, get_string('restrictedchecksettings', 'pdfworkspace'));
     $notices .= $OUTPUT->notification(get_string('restrictedprocessingfailed', 'pdfworkspace', $link), 'warning', false);
 }
@@ -80,8 +80,11 @@ if (!$documents && \mod_pdfworkspace\local\lecturer_access::can_manage_documents
     $PAGE->set_heading($course->fullname);
     echo $OUTPUT->header();
     echo $notices;
-    echo html_writer::div($OUTPUT->single_button(new moodle_url('/mod/pdfworkspace/documents.php', ['id' => $cm->id]),
-        get_string('managedocuments', 'pdfworkspace'), 'get'), 'mb-4');
+    echo $PAGE->get_renderer('mod_pdfworkspace')->pdfworkspace_render_tabs(
+        new moodle_url('/mod/pdfworkspace/view.php', ['id' => $cm->id]), $pdfworkspace->name, $context, 'view');
+    echo $OUTPUT->notification(get_string('filesempty', 'pdfworkspace'), 'info', false);
+    echo $OUTPUT->single_button(new moodle_url('/mod/pdfworkspace/documents.php', ['id' => $cm->id]),
+        get_string('documentsadd', 'pdfworkspace'), 'get');
     echo $OUTPUT->footer();
     exit;
 }
@@ -133,7 +136,7 @@ $PAGE->set_heading($course->fullname);
 
 // Display course name, navigation bar at the very top and "Dashboard->...->..." bar.
 $PAGE->requires->css(new moodle_url('/mod/pdfworkspace/shared/viewer.css', ['v' => '2026092809.2']));
-$PAGE->requires->css(new moodle_url('/mod/pdfworkspace/shared/ui.css', ['v' => '20261204-password-prompt']));
+$PAGE->requires->css(new moodle_url('/mod/pdfworkspace/shared/ui.css', ['v' => '20261218-structure2']));
 $PAGE->requires->js_call_amd('mod_pdfworkspace/tooltips', 'init');
 $PAGE->requires->js_call_amd('mod_pdfworkspace/document_navigation', 'init');
 $PAGE->requires->strings_for_js([
@@ -145,6 +148,16 @@ $PAGE->requires->strings_for_js([
 echo $OUTPUT->header();
 echo $notices;
 
+if (!empty($selecteddocument->restrictedid) && (pdfworkspace_request_action() === 'view' ||
+        \mod_pdfworkspace\local\lecturer_access::documents_only($context))) {
+    $reading = \mod_pdfworkspace\local\pdf_check::reading_html($cm->id, $selectedid, $page);
+    if ($reading !== '') {
+        echo $reading;
+        echo html_writer::tag('script', '', ['type' => 'module',
+            'src' => (new moodle_url('/mod/pdfworkspace/shared/reading.mjs', ['v' => '20261218-pages2']))->out(false)]);
+    }
+}
+
 // Render the activity information.
 if ($CFG->version < 2022041900) {
     $modinfo = get_fast_modinfo($course);
@@ -154,10 +167,6 @@ if ($CFG->version < 2022041900) {
     echo $OUTPUT->activity_information($cminfo, $completiondetails, $activitydates);
 }
 
-if (\mod_pdfworkspace\local\lecturer_access::can_manage_documents($context)) {
-    echo html_writer::div($OUTPUT->single_button(new moodle_url('/mod/pdfworkspace/documents.php', ['id' => $cm->id]),
-        get_string('managedocuments', 'pdfworkspace'), 'get'), 'mb-4');
-}
 if (\mod_pdfworkspace\local\lecturer_access::documents_only($context)) {
     echo \mod_pdfworkspace\local\document_reader::render($pdfworkspace, $context, $documents, $selectedid);
 } else {

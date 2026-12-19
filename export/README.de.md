@@ -26,15 +26,15 @@ GPL v3 oder neuer.
    `/dev/null` für die Standardstreams des Renderers. Lade in einer Testaktivität
    ein kleines geschütztes PDF hoch und öffne nach Abschluss der Hintergrundaufgabe die Seiten im Browser.
 
-Verwende in den Aktivitätseinstellungen das normale PDF-Uploadfeld. Setze den
-Haken bei **Alle neu hochgeladenen PDFs schützen** und speichere. Das Kästchen
-gilt für alle neuen Dateien dieses Uploads. Lade reguläre und geschützte PDFs
-in getrennten Schritten hoch und speichere jeweils. Pro geschützter Datei gelten
+Öffne "Dateien", füge die PDFs hinzu und wähle unter "Schutz für neue PDFs"
+die Option "Geschützt". Klicke anschließend auf "Dateien speichern". Die Auswahl
+gilt für alle neuen Dateien dieses Uploads. Speichere reguläre und geschützte
+PDFs in getrennten Schritten. Pro geschützter Datei gelten
 500 Seiten, 64 MiB für das Original und 256 MiB für die Seitenbilder als
 Obergrenzen. Die Uploadgrenzen von Moodle und PHP gelten zusätzlich.
 
 Moodles Cron verarbeitet pro Website jeweils ein geschütztes PDF im Hintergrund.
-Die Aktivitätseinstellungen zeigen den Status und gegebenenfalls den Fehlergrund.
+Unter "Dateien" stehen der Status und gegebenenfalls der Fehlergrund.
 Fertige JPEG-Seitenbilder werden beim Lesen seitenweise geladen. Ein Schloss im Dokumenttab
 kennzeichnet das geschützte PDF. Zeichenwerkzeuge und Diskussionen an den
 Markierungen funktionieren im gemeinsamen Viewer. Die Seitenbilder unterstützen
@@ -53,6 +53,23 @@ Reguläre Exporte, Kursimporte und portable Moodle-Kurssicherungen lassen
 geschützte Dokumente und ihre Anmerkungen aus. Sichere für ein Server-Backup
 die Moodle-Datenbank und den Moodle-Dateispeicher gemeinsam.
 
+## Automatische PDF-Prüfung und geschützte Lesefassungen
+
+Die automatische Prüfung ist für neue PDFs standardmäßig eingeschaltet. Richte
+den unten beschriebenen Python-Interpreter ein und lasse Moodle-Cron laufen.
+Unter "Barrierefreiheit" stehen die Befunde und eine ausdrückliche Prüfaktion für
+Bestandsdateien. Die Prüfung umfasst höchstens 64 MiB und 500 Seiten je PDF und
+bestätigt keine Barrierefreiheit. Prüfe Quelle, Tags, Lesereihenfolge und passende
+Alternativen manuell.
+
+Lesefassungen geschützter PDFs sind standardmäßig ausgeschaltet. Wenn die
+Website-Administration sie erlaubt, können Personen mit dem Recht zur
+Schutzverwaltung für einen neuen Upload "Geschützt mit Lesefassung" wählen.
+Prüfe die Quelle vorher auf verborgenen Text: Wer das Dokument öffnen darf, kann
+den ausgelesenen Text kopieren. Die Lesefassung lädt jeweils die angeforderte
+Seite. Der Originaldownload behält sein separates Recht. Das Ausschalten der
+Website-Option blendet auch vorhandene Lesefassungen aus.
+
 ## Kombinierte PDF-Downloads
 
 Die normale PDF-Ansicht, der Original-PDF-Download und der reine Kommentar-Download
@@ -63,10 +80,10 @@ AES-Unterstützung durch cryptography. Auf Debian/Ubuntu wird das Venv-Modul
 üblicherweise über das Betriebssystempaket `python3-venv` bereitgestellt.
 
 Der Einzeldownload kombiniert ein reguläres PDF mit den sichtbaren Markierungen
-und Kommentaren. Für den Workspace-Download legst Du in der PDF-Liste der
-Aktivitätseinstellungen fest, welche regulären Dateien in welcher Reihenfolge
-zusammengeführt werden.
-Die Tab-Reihenfolge bleibt unabhängig davon. Beide Varianten nutzen diese Auswahl;
+und Kommentaren. Für Workspace-Downloads wählst du unter "Dateien" die regulären
+PDFs aus und legst ihre Reihenfolge fest. Dieselbe Reihenfolge gilt für die
+Dokumenttabs und beide gemeinsamen Downloads. Die Download-Auswahl blendet keine
+PDFs im Workspace aus. Beide Downloadvarianten nutzen diese Auswahl;
 mit Kommentaren werden ausschließlich die für den herunterladenden Nutzer sichtbaren
 Markierungen und Kommentare aufgenommen. PDF-Lesezeichen tragen die Dokumentnamen.
 Die Rechte `mod/pdfworkspace:downloadworkspace` und

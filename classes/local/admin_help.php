@@ -30,7 +30,7 @@ defined('MOODLE_INTERNAL') || die();
 final class admin_help {
     private const TOPICS = ['overview', 'exports', 'courseoverview', 'viewer', 'downloads', 'discussion', 'moderation',
         'documentnavigation', 'pdfpassword', 'activityoverview', 'activitysettings', 'questiondashboard', 'recentanswers', 'courseimport', 'aipilot',
-        'restricteddocuments', 'restrictedupload', 'restrictedsetup', 'lecturers', 'documentmanagement'];
+        'restricteddocuments', 'restrictedupload', 'restrictedsetup', 'pdfchecks', 'lecturers', 'documentmanagement'];
     private static array $topics = ['overview', 'exports'];
     private static string $titlekey = 'adminhelp';
     private static bool $prepared = false;
@@ -86,7 +86,8 @@ final class admin_help {
         $activityview = (int)$PAGE->context->contextlevel === CONTEXT_MODULE
             && $PAGE->url->get_path() === (new \moodle_url('/mod/pdfworkspace/view.php'))->get_path()
             && has_capability('mod/pdfworkspace:view', $PAGE->context);
-        $documentsettings = $PAGE->url->get_path() === (new \moodle_url('/mod/pdfworkspace/documents.php'))->get_path()
+        $documentsettings = in_array($PAGE->url->get_path(), [(new \moodle_url('/mod/pdfworkspace/documents.php'))->get_path(),
+            (new \moodle_url('/mod/pdfworkspace/accessibility.php'))->get_path()], true)
             && lecturer_access::can_manage_documents($PAGE->context);
         $activitysettings = self::$activitysettings
             && $PAGE->url->get_path() === (new \moodle_url('/course/modedit.php'))->get_path()
@@ -95,7 +96,7 @@ final class admin_help {
                 && admin_branding::page_capability() === null) {
             return;
         }
-        self::$topics = $courseindex ? ['courseoverview'] : ['overview', 'exports', 'restrictedsetup'];
+        self::$topics = $courseindex ? ['courseoverview'] : ['overview', 'exports', 'restrictedsetup', 'pdfchecks'];
         if (self::$analysissettings) {
             self::$topics = ['aipilot'];
         }
@@ -145,10 +146,19 @@ final class admin_help {
             self::$topics[] = 'lecturers';
             if ($PAGE->context instanceof \context_module && lecturer_access::can_manage_documents($PAGE->context)) {
                 self::$topics[] = 'documentmanagement';
+                self::$topics[] = 'pdfchecks';
             }
         }
         if ($documentsettings) {
-            self::$topics = ['documentmanagement', 'documentnavigation', 'courseimport', 'discussion', 'downloads'];
+            self::$topics = ['documentmanagement', 'pdfchecks', 'documentnavigation', 'courseimport', 'discussion', 'downloads'];
+            if ($PAGE->url->get_path() === (new \moodle_url('/mod/pdfworkspace/accessibility.php'))->get_path()) {
+                self::$topics = ['pdfchecks', 'documentmanagement', 'documentnavigation', 'courseimport', 'discussion', 'downloads'];
+            }
+            if (has_capability('moodle/course:manageactivities', $PAGE->context) &&
+                    has_capability(restricted_documents::MANAGE, $PAGE->context)) {
+                self::$topics[] = 'restrictedupload';
+                self::$topics[] = 'restrictedsetup';
+            }
         }
         self::$titlekey = $documentsettings || $courseindex || $activityview || $activitysettings || self::$analysissettings
             ? 'activityhelp' : 'adminhelp';

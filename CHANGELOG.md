@@ -1,3 +1,10 @@
+## 1.43.0 - 2026-12-19
+
+- Manage uploads, course imports, document order and download selection in the separate "Files" tab. Remove and restore PDFs in the draft list before saving.
+- Review background PDF checks in "Accessibility", with grouped findings, suggested priorities, source guidance and a tab badge.
+- Add accessible reader controls and page-based text reading for explicitly approved protected uploads. Existing protection and instructor responsibilities remain in effect.
+- Include searchable selection controls and the read-only integration API for the optional Automation: PDF Workspace adapter.
+
 ## 1.37.1 - 2026-12-17
 
 - Clarify the export maintenance instructions in the informal German help.

@@ -878,7 +878,7 @@ function pdfworkspace_resolve_course_documents($data): array {
 /**
  * Validate protection of the new files in this user's submitted draft area.
  *
- * @param string $selection Submitted batch checkbox value
+ * @param string $selection Submitted batch protection mode
  * @param stored_file[] $draftfiles Uploaded files in this request
  * @param context $context Form or activity context
  * @return bool Whether the batch contains protected uploads
@@ -887,8 +887,13 @@ function pdfworkspace_protected_uploads(string $selection, array $draftfiles, co
     if ($selection === '') {
         return false;
     }
-    \mod_pdfworkspace\local\lecturer_access::require_manage_protected($context);
-    if ($selection !== '1') {
+    if ($context instanceof context_module) {
+        \mod_pdfworkspace\local\lecturer_access::require_manage_protected($context);
+    } else {
+        // New activity form validation. Saving rechecks the actual module context.
+        require_capability(\mod_pdfworkspace\local\restricted_documents::MANAGE, $context);
+    }
+    if ($selection !== '1' && ($selection !== '2' || !\mod_pdfworkspace\local\pdf_check::readings_allowed())) {
         throw new moodle_exception('restricteduploadselectionchanged', 'pdfworkspace');
     }
     foreach ($draftfiles as $file) {
@@ -939,6 +944,11 @@ function pdfworkspace_set_mainfile($data, $removedocumentids = [], $coursefiles 
     }
     $draftfiles = $draftitemid ? $fs->get_area_files(context_user::instance($USER->id)->id, 'user', 'draft',
         $draftitemid, 'sortorder, id', false) : [];
+    foreach (array_merge(array_values($draftfiles), array_values($coursefiles)) as $newfile) {
+        if ($newfile->get_filesize() > \mod_pdfworkspace\local\document_management::maxbytes($context)) {
+            throw new moodle_exception('uploadtoolarge', 'pdfworkspace');
+        }
+    }
     $protectuploads = pdfworkspace_protected_uploads((string)($data->protecteduploads ?? ''), $draftfiles, $context);
     if ($draftitemid) {
         if (empty($data->instance) && !$protectuploads) {
@@ -1009,7 +1019,8 @@ function pdfworkspace_set_mainfile($data, $removedocumentids = [], $coursefiles 
         foreach ($draftfiles as $draftfile) {
             if ($protectuploads) {
                 $title = \core_text::substr($draftfile->get_filename(), 0, 160);
-                \mod_pdfworkspace\local\restricted_documents::queue($context, $title, $draftfile);
+                \mod_pdfworkspace\local\restricted_documents::queue($context, $title, $draftfile,
+                    (string)$data->protecteduploads === '2');
                 continue;
             }
             $fs->create_file_from_storedfile([
@@ -1073,7 +1084,14 @@ function pdfworkspace_set_mainfile($data, $removedocumentids = [], $coursefiles 
     }
     foreach ($bykey as $key => $document) {
         if (!isset($seen[$key])) {
+            $fs->delete_area_files($context->id, 'mod_pdfworkspace', \mod_pdfworkspace\local\pdf_check::REPORT, $document->id);
             $DB->delete_records('pdfworkspace_documents', ['id' => $document->id]);
+        }
+    }
+    // Check new documents only. Existing PDFs have explicit actions in the accessibility tab.
+    foreach ($DB->get_fieldset_select('pdfworkspace_documents', 'id', 'pdfworkspaceid = ?', [$activityid]) as $id) {
+        if (!in_array((int)$id, array_map('intval', $originaldocumentids), true)) {
+            \mod_pdfworkspace\local\pdf_check::enqueue($cmid, (int)$id);
         }
     }
     if (count($files) == 1) {

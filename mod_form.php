@@ -32,10 +32,9 @@ require_once($CFG->libdir . '/filelib.php');
 
 class mod_pdfworkspace_mod_form extends moodleform_mod {
 
-    /** @var \mod_pdfworkspace\local\course_documents|null Course file catalogue for this form request. */
-    private ?\mod_pdfworkspace\local\course_documents $coursefiles = null;
-
     public function definition() {
+        global $PAGE;
+        $PAGE->requires->js_call_amd('mod_pdfworkspace/autocomplete_guard', 'init');
 
         global $CFG, $USER, $COURSE, $DB, $PAGE, $OUTPUT;
         \mod_pdfworkspace\local\admin_help::register_activity_settings();
@@ -83,74 +82,15 @@ class mod_pdfworkspace_mod_form extends moodleform_mod {
         $attributes['rows'] = 5;
         $element->setAttributes($attributes);
 
-        $canprotect = has_capability(\mod_pdfworkspace\local\restricted_documents::MANAGE, $this->context);
-        // Existing PDFs stay outside the editable draft area.
+        $management = get_string('filesaftercreate', 'pdfworkspace');
         if ($this->current->instance) {
-            require_once(__DIR__ . '/locallib.php');
-            \mod_pdfworkspace\local\document_settings::add(
-                $mform, (int)$this->current->instance, $this->context);
+            $management = html_writer::link(new moodle_url('/mod/pdfworkspace/documents.php',
+                ['id' => $this->context->instanceid]), get_string('filestab', 'pdfworkspace'), ['class' => 'btn btn-secondary']);
+            $management .= ' ' . html_writer::link(new moodle_url('/mod/pdfworkspace/accessibility.php',
+                ['id' => $this->context->instanceid]), get_string('accessibilitytab', 'pdfworkspace'),
+                ['class' => 'btn btn-link']);
         }
-
-        // Add a filemanager for new uploads only when editing.
-        // $fileoptions = array('subdirs' => 0, 'maxbytes' => 0, 'areamaxbytes' => 10485760, 'maxfiles' => 1,
-        // 'accepted_types' => '.pdf', 'return_types' => 1 | 2);
-        // FILE_INTERNAL | FILE_EXTERNAL was replaced by 1|2, because moodle doesnt't identify FILE_INTERNAL, FILE_EXTERNAL here.
-        $filemanageroptions = array();
-        $filemanageroptions['accepted_types'] = '.pdf';
-        $filemanageroptions['subdirs'] = 0;
-        $filemanageroptions['maxbytes'] = 0;
-        $filemanageroptions['maxfiles'] = -1;
-        $filemanageroptions['mainfile'] = false;
-
-        $mform->addElement('filemanager', 'files', get_string($this->current->instance ?
-            'documentsadd' : 'documentsupload', 'pdfworkspace'), null,
-            $filemanageroptions); // Params: 1. type of the element, 2. (html) elementname, 3. label.
-        $mform->addHelpButton('files', 'documentsupload', 'pdfworkspace');
-        // Retain submitted intent if the user's capability changed while the form was open.
-        $mform->addElement('hidden', 'protecteduploads', '');
-        $mform->setType('protecteduploads', PARAM_RAW);
-        if ($canprotect) {
-            $ready = \mod_pdfworkspace\local\restricted_renderer::executable() !== '';
-            $checkbox = html_writer::empty_tag('input', [
-                'type' => 'checkbox', 'class' => 'form-check-input',
-                'id' => 'pdfworkspace-protect-upload', 'disabled' => 'disabled',
-                'aria-describedby' => $ready ? null : 'pdfworkspace-protect-unavailable',
-            ]);
-            $label = html_writer::label(get_string('restricteduploadcheck', 'pdfworkspace'), 'pdfworkspace-protect-upload');
-            $protection = html_writer::div(
-                $checkbox . $label . \mod_pdfworkspace\local\admin_help::icon('restrictedupload'),
-                'pdfworkspace-protected-upload', ['data-pdfworkspace-protected-uploads' => (int)$ready]);
-            if (!$ready) {
-                $protection .= html_writer::div(get_string('restrictedrenderersetup', 'pdfworkspace'), 'form-text',
-                    ['id' => 'pdfworkspace-protect-unavailable']);
-            }
-            $mform->addElement('static', 'documentprotection', get_string('restricteduploadlabel', 'pdfworkspace'),
-                $protection);
-            $mform->addHelpButton('documentprotection', 'restricteduploadlabel', 'pdfworkspace');
-            $PAGE->requires->js_call_amd('mod_pdfworkspace/document_settings', 'initProtectedUploads');
-        }
-        $destinationcmid = $this->current->instance ? (int)$this->context->instanceid : 0;
-        $this->coursefiles = new \mod_pdfworkspace\local\course_documents($this->get_course()->id, $destinationcmid);
-        [$sections, $documents, $groups] = $this->coursefiles->options();
-        if ($documents) {
-            $mform->addElement('autocomplete', 'courseimportsections', get_string('courseimportsections', 'pdfworkspace'),
-                $sections, ['multiple' => true]);
-            $mform->setType('courseimportsections', PARAM_INT);
-            $mform->addHelpButton('courseimportsections', 'courseimportsections', 'pdfworkspace');
-            $individual = $mform->addElement('select', 'courseimportfiles', get_string('courseimportfiles', 'pdfworkspace'),
-                $documents, ['size' => 5]);
-            $individual->setMultiple(true);
-            $mform->setType('courseimportfiles', PARAM_INT);
-            $mform->addHelpButton('courseimportfiles', 'courseimportfiles', 'pdfworkspace');
-            $mform->addElement('static', 'courseimportpicker', '',
-                $OUTPUT->render_from_template('mod_pdfworkspace/course_document_picker', ['sections' => $groups]));
-            $PAGE->requires->js_call_amd('mod_pdfworkspace/course_document_picker', 'init',
-                [get_string('courseimportcount', 'pdfworkspace')]);
-            $mform->addElement('advcheckbox', 'courseimporthide', '', get_string('courseimporthide', 'pdfworkspace'),
-                null, [0, 1]);
-            $mform->addElement('static', 'courseimporthideinfo', '',
-                \mod_pdfworkspace\local\admin_help::field_icon('courseimporthide', 'courseimport'));
-        }
+        $mform->addElement('static', 'documentmanagementlink', get_string('documentsupload', 'pdfworkspace'), $management);
 
         $mform->addElement('header', 'audiencepermissionheader',
             get_string('audiencepermissions', 'pdfworkspace'));
@@ -262,7 +202,7 @@ class mod_pdfworkspace_mod_form extends moodleform_mod {
         $mform->setDefault('revision', 1);
     }
 
-    // Loads the old file in the filemanager.
+    // Load the saved activity audience and responsibility settings.
     public function data_preprocessing(&$defaultvalues) {
         global $DB;
         if ($this->current->instance) {
@@ -279,10 +219,7 @@ class mod_pdfworkspace_mod_form extends moodleform_mod {
                 $defaultvalues['audience_staff_' . $name] = (int)(bool)($staffmask & $bit);
             }
         }
-        if ($this->current->instance) {
-            $draftitemid = file_get_submitted_draft_itemid('files');
-            $defaultvalues['files'] = $draftitemid;
-        }
+
     }
 
     public function validation($data, $files) {
@@ -310,95 +247,6 @@ class mod_pdfworkspace_mod_form extends moodleform_mod {
             }
         }
 
-        $usercontext = context_user::instance($USER->id);
-        $fs = get_file_storage();
-        $draftfiles = $fs->get_area_files($usercontext->id, 'user', 'draft', (int)($data['files'] ?? 0), 'sortorder, id', false);
-        $coursefiles = [];
-        try {
-            $coursefiles = $this->coursefiles->select($data['courseimportsections'] ?? [], $data['courseimportfiles'] ?? []);
-        } catch (moodle_exception $exception) {
-            $errors['files'] = $exception->getMessage();
-        }
-        $files = $draftfiles ?: [];
-        $protectuploads = false;
-        try {
-            $protectuploads = pdfworkspace_protected_uploads((string)($data['protecteduploads'] ?? ''), $files, $this->context);
-        } catch (moodle_exception $exception) {
-            $field = $this->_form->elementExists('documentprotection') ? 'documentprotection' : 'files';
-            $errors[$field] = $exception->getMessage();
-        }
-        if ($this->current->instance) {
-            require_once(__DIR__ . '/locallib.php');
-            $documents = pdfworkspace_get_view_documents($this->current->instance, $this->context->id);
-            $pending = \mod_pdfworkspace\local\restricted_documents::pending($this->current->instance);
-            $removepending = array_filter((array)($data['removepending'] ?? []));
-            $pendingkept = count(array_diff_key($pending, $removepending));
-            $readykept = 0;
-            $names = [];
-            foreach (array_diff_key($pending, $removepending) as $document) {
-                $originals = $fs->get_area_files($this->context->id, 'mod_pdfworkspace',
-                    \mod_pdfworkspace\local\restricted_documents::ORIGINAL, $document->id, 'id', false);
-                foreach ($originals as $original) {
-                    $names['/' . $original->get_filename()] = true;
-                }
-            }
-            foreach ($documents as $document) {
-                $order = $data['exportorder_' . $document->id] ?? 0;
-                if (empty($document->restrictedid) && ($order < 1 || $order > count($documents))) {
-                    $errors['documentrow_' . $document->id] = get_string('error:workspaceorder', 'pdfworkspace');
-                }
-                $remove = !empty($data['removedocument_' . $document->id]);
-                if ($remove && !empty($document->restrictedid) && !has_capability(\mod_pdfworkspace\local\restricted_documents::MANAGE, $this->context)) {
-                    $errors['documentrow_' . $document->id] = get_string('nopermissions', 'error',
-                        get_string('restricteduploadlabel', 'pdfworkspace'));
-                }
-                if ($remove && $DB->record_exists('pdfworkspace_annotations', ['documentid' => $document->id])) {
-                    try {
-                        \mod_pdfworkspace\local\document_removal::require_confirmation($this->context, $document->id,
-                            $data['confirmremovedocument_' . $document->id] ?? '');
-                    } catch (moodle_exception $exception) {
-                        $errors['documentrow_' . $document->id] = $exception->getMessage();
-                    }
-                }
-                if (!$remove) {
-                    $readykept++;
-                    $names[$document->filepath . $document->filename] = true;
-                }
-            }
-            foreach ($files as $file) {
-                if (isset($names[$file->get_filepath() . $file->get_filename()])) {
-                    $errors['files'] = get_string('documentalreadyexists', 'pdfworkspace', $file->get_filename());
-                }
-            }
-            if ($documents && !$readykept && !$coursefiles && ($protectuploads || !$files)
-                    && ($protectuploads || $pendingkept)) {
-                $errors['files'] ??= get_string('restrictedkeeplastready', 'pdfworkspace');
-            }
-            if (!$readykept && !$pendingkept && !$files && !$coursefiles) {
-                $errors['files'] ??= get_string('required');
-            }
-        } else if (!$files && !$coursefiles) {
-            $errors['files'] ??= get_string('required');
-            return $errors;
-        }
-        if (count($files) == 1) {
-            // No need to select main file if only one picked.
-            return $errors;
-        } else if (count($files) > 1) {
-            $mainfile = false;
-            foreach ($files as $file) {
-                if ($file->get_sortorder() == 1) {
-                    $mainfile = true;
-                    break;
-                }
-            }
-            // Set a default main file.
-            if (!$mainfile) {
-                $file = reset($files);
-                file_set_sortorder($file->get_contextid(), $file->get_component(), $file->get_filearea(), $file->get_itemid(),
-                                   $file->get_filepath(), $file->get_filename(), 1);
-            }
-        }
         return $errors;
     }
 

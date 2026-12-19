@@ -22,7 +22,7 @@
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import {loadDocument, renderTextLayer, isPasswordCancelled, showPasswordCancelled}
-    from './pdf-renderer.mjs?v=20261204-password-prompt';
+    from './pdf-renderer.mjs?v=20261218-structure';
 
 for (const root of document.querySelectorAll('[data-pdfworkspace-reader]')) {
     const select = root.querySelector('select');
@@ -56,6 +56,9 @@ for (const root of document.querySelectorAll('[data-pdfworkspace-reader]')) {
                 const viewport = page.getViewport({scale});
                 const density = Math.min(window.devicePixelRatio || 1, 2);
                 const canvas = document.createElement('canvas');
+                canvas.setAttribute('aria-hidden', 'true');
+                surface.setAttribute('role', 'group');
+                surface.setAttribute('aria-label', select.labels[0].textContent + ' ' + select.value);
                 canvas.width = Math.ceil(viewport.width * density);
                 canvas.height = Math.ceil(viewport.height * density);
                 canvas.style.width = '100%';

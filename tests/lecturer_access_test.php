@@ -24,7 +24,9 @@
 
 namespace mod_pdfworkspace;
 
+use mod_pdfworkspace\local\accessibility_api;
 use mod_pdfworkspace\local\lecturer_access;
+use mod_pdfworkspace\local\pdf_check;
 
 defined('MOODLE_INTERNAL') || die();
 require_once($GLOBALS['CFG']->dirroot . '/mod/pdfworkspace/locallib.php');
@@ -437,6 +439,177 @@ final class lecturer_access_test extends \advanced_testcase {
         \mod_pdfworkspace\local\document_management::save($ctx, (object)['courseimportfiles' => [$file->get_id()]]);
     }
 
+    /** Only document maintainers may read current technical findings. */
+    public function test_pdf_check_policy_and_version(): void {
+        global $DB;
+        [$a, $ctx, $owner, , $other, $student, $course] = $this->fixture();
+        $doc = $this->saved_pdf($a, $ctx, 'internal.pdf');
+        $DB->set_field('pdfworkspace', 'otherlectureraccess', lecturer_access::DOCUMENTS, ['id' => $a->id]);
+        lecturer_access::invalidate();
+        $this->setUser($owner);
+        $summary = accessibility_api::read_v1($a->cmid, $doc->id);
+        $this->assertSame('unavailable', $summary['status']);
+        $this->assertStringNotContainsString($doc->contenthash, json_encode($summary));
+        $this->assertNull(accessibility_api::read_v1($a->cmid, $doc->id, 'stale'));
+        set_config('autocheckpdf', 0, 'mod_pdfworkspace');
+        $this->assertSame('disabled', accessibility_api::read_v1($a->cmid, $doc->id)['status']);
+        $this->setAdminUser();
+        $foreign = $this->getDataGenerator()->create_module('pdfworkspace', ['course' => $course->id]);
+        $this->assertNull(accessibility_api::read_v1($foreign->cmid, $doc->id));
+        $this->assertNull(accessibility_api::read_v1($a->cmid, $doc->id + 1));
+        foreach ([$other, $student] as $user) {
+            $this->setUser($user);
+            $this->assertTrue(lecturer_access::can_open($ctx));
+            $this->assertNull(accessibility_api::read_v1($a->cmid, $doc->id));
+        }
+        $this->setUser($owner);
+        $DB->set_field('pdfworkspace_documents', 'contenthash', str_repeat('0', 40), ['id' => $doc->id]);
+        $this->assertNull(accessibility_api::read_v1($a->cmid, $doc->id, $summary['version']));
+    }
+
+    /** Discovery is a bounded, read-only view of the same document identities as read_v1. */
+    public function test_pdf_check_document_listing(): void {
+        global $DB;
+        [$a, $ctx, $owner, , $other, $student, $course] = $this->fixture();
+        $first = $this->saved_pdf($a, $ctx, 'internal.pdf');
+        $stale = $this->saved_pdf($a, $ctx, 'stale.pdf', 1);
+        $last = $this->saved_pdf($a, $ctx, 'private.pdf', 2, true);
+        $foreign = $this->getDataGenerator()->create_module('pdfworkspace', ['course' => $course->id]);
+        $this->saved_pdf($foreign, \context_module::instance($foreign->cmid), 'other.pdf');
+        $DB->set_field('pdfworkspace_documents', 'contenthash', str_repeat('0', 40), ['id' => $stale->id]);
+        $DB->set_field('pdfworkspace', 'otherlectureraccess', lecturer_access::DOCUMENTS, ['id' => $a->id]);
+        lecturer_access::invalidate();
+        $cmid = (int)$a->cmid;
+        $this->setUser($owner);
+        $jobs = $DB->count_records('task_adhoc', ['classname' => '\\' . task\check_pdf::class]);
+        $documents = [];
+        foreach ([$first, $last] as $doc) {
+            $documents[] = ['documentid' => $doc->id, 'version' => accessibility_api::read_v1($cmid, $doc->id)['version']];
+        }
+        $this->assertSame(['schema' => 1, 'cmid' => $cmid, 'activityid' => (int)$a->id,
+            'documents' => $documents, 'nextafter' => null], accessibility_api::list_v1($cmid));
+        $page = accessibility_api::list_v1($cmid, 1);
+        $this->assertSame([$documents[0]], $page['documents']);
+        $this->assertSame($first->id, $page['nextafter']);
+        $page = accessibility_api::list_v1($cmid, 1, $page['nextafter']);
+        $this->assertSame([], $page['documents']);
+        $this->assertSame($stale->id, $page['nextafter']);
+        set_config('autocheckpdf', 0, 'mod_pdfworkspace');
+        $page = accessibility_api::list_v1($cmid, 1, $page['nextafter']);
+        $this->assertSame([$documents[1]], $page['documents']);
+        $this->assertNull($page['nextafter']);
+        $this->assertSame([], accessibility_api::list_v1($cmid, 50, $last->id)['documents']);
+        $this->assertSame($jobs, $DB->count_records('task_adhoc', ['classname' => '\\' . task\check_pdf::class]));
+        $this->assertNull(accessibility_api::list_v1($cmid, 0));
+        $this->assertNull(accessibility_api::list_v1($cmid, 51));
+        $this->assertNull(accessibility_api::list_v1($cmid, 1, -1));
+        $this->assertNull(accessibility_api::list_v1(0));
+        foreach ([$other, $student] as $user) {
+            $this->setUser($user);
+            $this->assertNull(accessibility_api::list_v1($cmid));
+        }
+        $this->setGuestUser();
+        $this->assertNull(accessibility_api::list_v1($cmid));
+    }
+
+    /** Exercise both ingestion paths and the actual worker with the same synthetic source. */
+    public function test_pdf_check_upload_import_and_reading(): void {
+        global $DB;
+        [$a, $ctx, $owner, , $other, $student, $course] = $this->fixture();
+        $python = getenv('PDFWORKSPACE_QA_PYTHON');
+        if (!$python) {
+            $this->markTestSkipped('Requires PDFWORKSPACE_QA_PYTHON');
+        }
+        set_config('exportpython', $python, 'mod_pdfworkspace');
+        $folder = $this->getDataGenerator()->create_module('folder', ['course' => $course->id]);
+        $fs = get_file_storage();
+        $file = $fs->create_file_from_pathname([
+            'contextid' => \context_module::instance($folder->cmid)->id, 'component' => 'mod_folder',
+            'filearea' => 'content', 'itemid' => 0, 'filepath' => '/', 'filename' => 'import.pdf',
+        ], __DIR__ . '/fixtures/reading-pages.pdf');
+        $this->setUser($owner);
+        $draft = file_get_unused_draft_itemid();
+        $fs->create_file_from_storedfile(['contextid' => \context_user::instance($owner->id)->id,
+            'component' => 'user', 'filearea' => 'draft', 'itemid' => $draft, 'filename' => 'upload.pdf'], $file);
+        local\document_management::save($ctx, (object)['files' => $draft, 'courseimportfiles' => [$file->get_id()]]);
+        $docs = pdfworkspace_get_view_documents($a->id, $ctx->id);
+        $this->assertCount(2, $docs);
+        foreach ($docs as $doc) {
+            $summary = accessibility_api::read_v1($a->cmid, $doc->id);
+            $this->assertSame('queued', $summary['status']);
+            $queued = $DB->get_records('task_adhoc', ['classname' => '\\' . task\check_pdf::class]);
+            $jobs = array_filter($queued, static fn($job) => json_decode($job->customdata)->documentid == $doc->id);
+            $this->assertCount(1, $jobs);
+            \core\task\manager::adhoc_task_from_record(reset($jobs))->execute();
+            $report = accessibility_api::read_v1($a->cmid, $doc->id);
+            $this->assertSame('complete', $report['status']);
+            $this->assertTrue($report['findings']['structure']);
+            $this->assertSame(['title', 'language', 'structure', 'marked', 'pages', 'checked', 'empty'],
+                array_keys($report['findings']));
+            $this->assertStringNotContainsString('Private fixture', json_encode($report));
+            $this->assertSame('', pdf_check::reading_html($a->cmid, $doc->id));
+            $this->assertNull(pdf_check::reading_page($a->cmid, $doc->id, $summary['version'], 1));
+        }
+        $this->setAdminUser();
+        $draft = file_get_unused_draft_itemid();
+        $upload = $fs->create_file_from_storedfile(['contextid' => \context_user::instance($GLOBALS['USER']->id)->id,
+            'component' => 'user', 'filearea' => 'draft', 'itemid' => $draft], $file);
+        $this->assertFalse(pdf_check::readings_allowed());
+        try {
+            pdfworkspace_protected_uploads('2', [$upload], $ctx);
+            $this->fail('A disabled reading version was accepted.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('restricteduploadselectionchanged', $exception->errorcode);
+        }
+        set_config('allowpdfreading', 1, 'mod_pdfworkspace');
+        $legacy = $this->saved_pdf($a, $ctx, 'legacy.pdf', 2, true);
+        $this->assertSame('', pdf_check::reading_html($a->cmid, $legacy->id));
+        local\restricted_documents::queue($ctx, 'Private', $upload, true);
+        $pending = local\restricted_documents::pending($a->id);
+        $protected = reset($pending);
+        $original = $fs->get_file($ctx->id, 'mod_pdfworkspace', 'restrictedoriginal', $protected->id, '/', 'import.pdf');
+        $image = $GLOBALS['CFG']->dirroot . '/pix/i/info.svg';
+        $this->assertTrue(local\restricted_documents::publish($ctx, $protected, $original, [1 => $image, 2 => $image]));
+        $docs = pdfworkspace_get_view_documents($a->id, $ctx->id);
+        $doc = end($docs);
+        $summary = accessibility_api::read_v1($a->cmid, $doc->id);
+        $this->assertTrue($summary['protected']);
+        $version = $summary['version'];
+        $fs->create_file_from_string(['contextid' => $ctx->id, 'component' => 'mod_pdfworkspace',
+            'filearea' => pdf_check::READING, 'itemid' => $protected->id, 'filepath' => '/',
+            'filename' => $version . '.json'], '{"blocks":[["P","Old complete reading"]]}');
+        $this->assertNull(pdf_check::reading_page($a->cmid, $doc->id, $version, 1));
+        $this->assertStringNotContainsString('Old complete reading', pdf_check::reading_html($a->cmid, $doc->id));
+        pdf_check::process($a->cmid, $doc->id, $version);
+        $this->assertFalse($fs->file_exists($ctx->id, 'mod_pdfworkspace', pdf_check::READING, $protected->id,
+            '/', $version . '.json'));
+        $this->assertStringNotContainsString('handbook', json_encode(accessibility_api::read_v1($a->cmid, $doc->id)));
+        $DB->set_field('pdfworkspace', 'otherlectureraccess', lecturer_access::DOCUMENTS, ['id' => $a->id]);
+        lecturer_access::invalidate();
+        $this->setUser($other);
+        $this->assertTrue(lecturer_access::documents_only($ctx));
+        $html = pdf_check::reading_html($a->cmid, $doc->id);
+        $this->assertStringContainsString('pdfworkspace-reading', $html);
+        $this->assertStringNotContainsString('handbook', $html);
+        $this->assertStringNotContainsString('Next chapter', $html);
+        $this->assertSame(['page' => 1, 'lang' => 'en-GB',
+            'blocks' => [['H1', 'Accessible handbook'], ['P', 'First paragraph <example>']]],
+            pdf_check::reading_page($a->cmid, $doc->id, $version, 1));
+        $this->assertSame(['page' => 2, 'lang' => 'en-GB',
+            'blocks' => [['H1', 'Next chapter'], ['P', 'Second page only']]],
+            pdf_check::reading_page($a->cmid, $doc->id, $version, 2));
+        $this->assertNull(pdf_check::reading_page($a->cmid, $doc->id, 'obsolete', 1));
+        $this->assertNull(pdf_check::reading_page($a->cmid, $doc->id, $version, 0));
+        $this->assertNull(pdf_check::reading_page($a->cmid, $doc->id, $version, 3));
+        $this->setUser($this->getDataGenerator()->create_user());
+        $this->assertNull(pdf_check::reading_page($a->cmid, $doc->id, $version, 1));
+        $this->setUser($other);
+        $this->assertNull(accessibility_api::read_v1($a->cmid, $doc->id));
+        set_config('allowpdfreading', 0, 'mod_pdfworkspace');
+        $this->assertSame('', pdf_check::reading_html($a->cmid, $doc->id));
+        $this->assertNull(pdf_check::reading_page($a->cmid, $doc->id, $version, 1));
+    }
+
     public function test_invalid_upload_rolls_back_without_changing_assignments(): void {
         global $DB;
         [$a, $ctx, $owner] = $this->fixture();
@@ -455,4 +628,113 @@ final class lecturer_access_test extends \advanced_testcase {
             $this->assertTrue(\mod_pdfworkspace\local\lecturer_access::can_manage_documents($ctx));
         }
     }
+    public function test_management_explicit_checks_are_version_bound_and_reading_is_passive(): void {
+        global $DB;
+        [$a, $ctx, $owner, , $other, $student] = $this->fixture();
+        $this->setUser($owner);
+        set_config('exportpython', getenv('PDFWORKSPACE_QA_PYTHON'), 'mod_pdfworkspace');
+        $doc = $this->saved_pdf($a, $ctx, 'check.pdf');
+        $this->assertSame(0, $DB->count_records('task_adhoc', ['component' => 'mod_pdfworkspace']));
+        $snapshot = local\management_ui::snapshot($ctx);
+        $this->assertSame(1, $snapshot['counts']['unchecked']);
+        $this->assertSame(0, $DB->count_records('task_adhoc', ['component' => 'mod_pdfworkspace']));
+        $version = $snapshot['documents'][0]['version'];
+        $this->assertFalse(pdf_check::request($a->cmid, $doc->id, 'obsolete'));
+        $this->assertTrue(pdf_check::request($a->cmid, $doc->id, $version));
+        $this->assertTrue(pdf_check::request($a->cmid, $doc->id, $version));
+        $this->assertSame(1, $DB->count_records('task_adhoc', ['component' => 'mod_pdfworkspace']));
+        $this->assertSame(1, local\management_ui::snapshot($ctx)['counts']['queued']);
+        foreach ([$other, $student] as $user) {
+            $this->setUser($user);
+            $this->assertFalse(pdf_check::request($a->cmid, $doc->id, $version));
+        }
+        $this->setUser($owner);
+        set_config('autocheckpdf', 0, 'mod_pdfworkspace');
+        $this->assertFalse(pdf_check::request($a->cmid, $doc->id, $version));
+    }
+
+    public function test_management_findings_count_documents_and_keep_unchecked_separate(): void {
+        [$a, $ctx, $owner] = $this->fixture();
+        $this->setUser($owner);
+        set_config('exportpython', getenv('PDFWORKSPACE_QA_PYTHON'), 'mod_pdfworkspace');
+        $doc = $this->saved_pdf($a, $ctx, 'findings.pdf');
+        $this->saved_pdf($a, $ctx, 'unchecked.pdf', 2);
+        $version = accessibility_api::read_v1($a->cmid, $doc->id)['version'];
+        get_file_storage()->create_file_from_string(['contextid' => $ctx->id, 'component' => 'mod_pdfworkspace',
+            'filearea' => pdf_check::REPORT, 'itemid' => $doc->id, 'filepath' => '/', 'filename' => 'v1-' . $version . '.json'],
+            json_encode(['status' => 'complete', 'findings' => ['title' => false, 'language' => false,
+                'structure' => false, 'marked' => false, 'empty' => [2], 'checked' => 3, 'pages' => 3]]));
+        $snapshot = local\management_ui::snapshot($ctx);
+        $this->assertSame(1, $snapshot['counts']['issues']);
+        $this->assertSame(1, $snapshot['counts']['unchecked']);
+        $this->assertCount(5, $snapshot['documents'][0]['issues']);
+        $this->assertSame(['structure', 'empty', 'language', 'marked', 'title'], array_column($snapshot['documents'][0]['issues'], 'kind'));
+        $this->assertSame(['high', 'high', 'medium', 'medium', 'low'], array_column($snapshot['documents'][0]['issues'], 'priority'));
+        $this->assertArrayNotHasKey('priority', accessibility_api::read_v1($a->cmid, $doc->id));
+        $this->assertSame('review', $snapshot['documents'][0]['status']);
+        $this->assertSame(1, $snapshot['counts']['checked']);
+        $batch = local\management_ui::snapshot($ctx, [$doc->id]);
+        $this->assertSame(1, $batch['counts']['issues']);
+        $this->assertSame(0, $batch['counts']['unchecked']);
+        $this->assertSame([], local\management_ui::snapshot($ctx, [99999999])['documents']);
+        $this->assertStringNotContainsString('Save to queue', $snapshot['documents'][1]['statuslabel']);
+    }
+
+    public function test_management_activity_settings_do_not_queue_existing_pdfs(): void {
+        global $DB;
+        [$a, $ctx] = $this->fixture();
+        $this->setAdminUser();
+        set_config('exportpython', getenv('PDFWORKSPACE_QA_PYTHON'), 'mod_pdfworkspace');
+        $doc = $this->saved_pdf($a, $ctx, 'existing.pdf');
+        $data = $DB->get_record('pdfworkspace', ['id' => $a->id]);
+        $data->instance = $a->id;
+        $data->coursemodule = $a->cmid;
+        $data->revision = 1;
+        $data->name = 'Settings changed only';
+        $this->assertTrue(pdfworkspace_update_instance($data, null));
+        local\document_management::save($ctx, (object)[]);
+        $this->assertSame(0, $DB->count_records('task_adhoc', ['component' => 'mod_pdfworkspace']));
+        $this->assertSame($doc->contenthash, $DB->get_field('pdfworkspace_documents', 'contenthash', ['id' => $doc->id]));
+    }
+
+    public function test_management_size_limit_is_enforced_at_save_and_boundary(): void {
+        global $DB, $USER;
+        [$a, $ctx, $owner] = $this->fixture();
+        $this->setUser($owner);
+        set_config('maxbytes', 128, 'mod_pdfworkspace');
+        $this->assertSame(128, local\document_management::maxbytes($ctx));
+        $draft = file_get_unused_draft_itemid();
+        $fs = get_file_storage();
+        $file = $fs->create_file_from_string(['contextid' => \context_user::instance($USER->id)->id,
+            'component' => 'user', 'filearea' => 'draft', 'itemid' => $draft, 'filepath' => '/', 'filename' => 'limit.pdf'],
+            str_pad('%PDF-1.4', 129, ' '));
+        try {
+            local\document_management::save($ctx, (object)['files' => $draft]);
+            $this->fail('Oversize upload accepted');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('uploadtoolarge', $exception->errorcode);
+        }
+        $this->assertSame(0, $DB->count_records('pdfworkspace_documents', ['pdfworkspaceid' => $a->id]));
+        $file->delete();
+        $fs->create_file_from_string(['contextid' => \context_user::instance($USER->id)->id,
+            'component' => 'user', 'filearea' => 'draft', 'itemid' => $draft, 'filepath' => '/', 'filename' => 'limit.pdf'],
+            str_pad('%PDF-1.4', 128, ' '));
+        local\document_management::save($ctx, (object)['files' => $draft]);
+        $this->assertSame(1, $DB->count_records('pdfworkspace_documents', ['pdfworkspaceid' => $a->id]));
+        $this->assertSame(2, $DB->count_records('pdfworkspace_lecturers', ['pdfworkspaceid' => $a->id]));
+    }
+
+    public function test_management_administration_reuses_protected_removal_without_changing_assignments(): void {
+        global $DB;
+        [$a, $ctx] = $this->fixture();
+        $this->setAdminUser();
+        $protected = $this->saved_pdf($a, $ctx, 'protected.pdf', 0, true);
+        $this->saved_pdf($a, $ctx, 'ordinary.pdf', 1);
+        local\document_management::save($ctx, (object)['removedocument_' . $protected->id => 1]);
+        $this->assertFalse($DB->record_exists('pdfworkspace_documents', ['id' => $protected->id]));
+        $this->assertFalse($DB->record_exists('pdfworkspace_restricted', ['id' => $protected->restrictedid]));
+        $this->assertSame(2, $DB->count_records('pdfworkspace_lecturers', ['pdfworkspaceid' => $a->id]));
+        $this->assertSame(1, $DB->count_records('pdfworkspace_documents', ['pdfworkspaceid' => $a->id]));
+    }
+
 }

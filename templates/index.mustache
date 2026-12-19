@@ -38,15 +38,15 @@ File documentation for templates/index.mustache.
     <div class="row">
         <div id="pdftoolbar" class="toolbar col-md-12">
             <div id="toolbarContent"> 
-                <button id="pdfworkspace_cursor" class="cursor" type="button" title="Cursor" aria-label="Cursor" data-tooltype="cursor"><i class="fa fa-hand-pointer-o" aria-hidden="true"></i></button>
+                <button id="pdfworkspace_cursor" class="cursor" type="button" title="Cursor" aria-label="Cursor" aria-pressed="false" data-tooltype="cursor"><i class="fa fa-hand-pointer-o" aria-hidden="true"></i></button>
                 <div class="spacer"></div>
-                <button class="comment" type="button" title="{{# str }} point, pdfworkspace {{/ str }}" aria-label="{{# str }} point, pdfworkspace {{/ str }}" data-tooltype="point"><i class="fa fa-map-marker" aria-hidden="true"></i></button>
-                <button class="pdfworkspace_rectangle" type="button" title="{{# str }} rectangle, pdfworkspace {{/ str }}" aria-label="{{# str }} rectangle, pdfworkspace {{/ str }}" data-tooltype="area"><i class="fa fa-square-o" aria-hidden="true"></i></button>
+                <button class="comment" type="button" title="{{# str }} point, pdfworkspace {{/ str }}" aria-label="{{# str }} point, pdfworkspace {{/ str }}" aria-pressed="false" data-tooltype="point"><i class="fa fa-map-marker" aria-hidden="true"></i></button>
+                <button class="pdfworkspace_rectangle" type="button" title="{{# str }} rectangle, pdfworkspace {{/ str }}" aria-label="{{# str }} rectangle, pdfworkspace {{/ str }}" aria-pressed="false" data-tooltype="area"><i class="fa fa-square-o" aria-hidden="true"></i></button>
                 <div class="spacer"></div>
 
                 {{#usestudenttextbox}}
                     <span class="toolbaritem">
-                        <button class="pdfworkspace_text text" type="button" title="{{# str }} text, pdfworkspace {{/ str }}" aria-label="{{# str }} text, pdfworkspace {{/ str }}" data-tooltype="text"><i class="fa fa-font" aria-hidden="true"></i></button>
+                        <button class="pdfworkspace_text text" type="button" title="{{# str }} text, pdfworkspace {{/ str }}" aria-label="{{# str }} text, pdfworkspace {{/ str }}" aria-pressed="false" data-tooltype="text"><i class="fa fa-font" aria-hidden="true"></i></button>
                         <select class="text-size" aria-label="{{# str }} text, pdfworkspace {{/ str }}"></select>
                         <div class="text-color"></div>
                     </span>
@@ -55,13 +55,13 @@ File documentation for templates/index.mustache.
 
                 {{#usestudentdrawing}}
                     <span class="toolbaritem">
-                        <button class="pen" type="button" title="{{# str }} pen_shift_hint, pdfworkspace {{/ str }}" aria-label="{{# str }} pen_shift_hint, pdfworkspace {{/ str }}" data-tooltype="draw"><i class="fa fa-pencil" aria-hidden="true"></i></button>
+                        <button class="pen" type="button" title="{{# str }} pen_shift_hint, pdfworkspace {{/ str }}" aria-label="{{# str }} pen_shift_hint, pdfworkspace {{/ str }}" aria-pressed="false" data-tooltype="draw"><i class="fa fa-pencil" aria-hidden="true"></i></button>
                         <select class="pen-size" aria-label="{{# str }} drawing, pdfworkspace {{/ str }}"></select>
                         <div class="pen-color"></div>
                     </span>
                     <div class="spacer" aria-hidden="true"></div>
                     <span class="toolbaritem pdfworkspace-marker-controls">
-                        <button class="marker" type="button" title="{{# str }} marker, pdfworkspace {{/ str }}" aria-label="{{# str }} marker, pdfworkspace {{/ str }}" data-tooltype="marker"><i class="fa fa-highlighter" aria-hidden="true"></i></button>
+                        <button class="marker" type="button" title="{{# str }} marker, pdfworkspace {{/ str }}" aria-label="{{# str }} marker, pdfworkspace {{/ str }}" aria-pressed="false" data-tooltype="marker"><i class="fa fa-highlighter" aria-hidden="true"></i></button>
                         <select class="marker-size" aria-label="{{# str }} markersize, pdfworkspace {{/ str }}"></select>
                         <div class="marker-color"></div>
                     </span>
@@ -82,7 +82,7 @@ File documentation for templates/index.mustache.
                         <i class="icon fa fa-plus" aria-hidden="true"></i>
                     </button>
                 </span>
-                <select class="scale" title="{{# str }} zoom, pdfworkspace {{/ str }}">
+                <select class="scale" aria-label="{{# str }} zoom, pdfworkspace {{/ str }}" title="{{# str }} zoom, pdfworkspace {{/ str }}">
                     <option value="0.5">50%</option>
                     <option value="0.75">75%</option>
                     <option value="1">100%</option>
@@ -97,7 +97,7 @@ File documentation for templates/index.mustache.
                 <div class="spacer"></div>
 
                 <button type="button" class="hideComments" title="{{# str }} hideAnnotations, pdfworkspace {{/ str }}" aria-label="{{# str }} hideAnnotations, pdfworkspace {{/ str }}" aria-pressed="false"><i class="icon fa fa-eye-slash" aria-hidden="true"></i></button>
-                <a href="javascript://" class="pdfworkspace-fullscreen-toggle" title="{{# str}}fullscreen,pdfworkspace{{/str}}" aria-label="{{# str}}fullscreen,pdfworkspace{{/str}}" data-action="pdfworkspace-fullscreen">{{# pix}}fullscreen,pdfworkspace,{{# str}}fullscreen,pdfworkspace{{/str}}{{/ pix}}</a>
+                <button type="button" class="pdfworkspace-fullscreen-toggle" title="{{# str}}fullscreen,pdfworkspace{{/str}}" aria-label="{{# str}}fullscreen,pdfworkspace{{/str}}" data-action="pdfworkspace-fullscreen">{{# pix}}fullscreen,pdfworkspace,{{# str}}fullscreen,pdfworkspace{{/str}}{{/ pix}}</button>
                 <div class="spacer"></div>
 
                 <span class="toolbaritem">
@@ -107,7 +107,7 @@ File documentation for templates/index.mustache.
                   --><button id="nextPage" type="button" title="{{# str }} nextPage, pdfworkspace {{/ str }}" aria-label="{{# str }} nextPage, pdfworkspace {{/ str }}">
                         <i class="icon fa fa-chevron-down" aria-hidden="true"></i>
                      </button>
-                    <input id="currentPage" title="{{# str }} currentPage, pdfworkspace {{/ str }}" type="number" min="1" value="1"> / 
+                    <input id="currentPage" aria-label="{{# str }} currentPage, pdfworkspace {{/ str }}" title="{{# str }} currentPage, pdfworkspace {{/ str }}" type="number" min="1" value="1"> /
                     <span id="sumPages" title="{{# str }} sumPages, pdfworkspace {{/ str }}">1</span>
                 </span>
 
@@ -125,8 +125,9 @@ File documentation for templates/index.mustache.
 
   
     <div class="row-fluid row" id="body-wrapper">
-        <div class="span8 col-lg-8" id="content-wrapper">
-            <div id="viewer" class="pdfViewer"></div>
+        <div class="span8 col-lg-8" id="content-wrapper" tabindex="0" role="region" aria-label="{{# str }} document, pdfworkspace {{/ str }}">
+            <span class="sr-only visually-hidden" id="pdfworkspace-position" role="status" aria-atomic="true"></span>
+            <div id="viewer" data-page="{{# str }} page {{/ str }}" class="pdfViewer"></div>
         </div>
         <div class="span4 col-lg-4" id="comment-wrapper">
                 <h4>{{# str }} questionstitle, pdfworkspace {{/ str }}</h4>

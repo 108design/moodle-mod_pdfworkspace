@@ -12,6 +12,7 @@
 "/LICENSE.md" -export-ignore -export-subst
 "/README.md" -export-ignore -export-subst
 "/TRADEMARKS.md" -export-ignore -export-subst
+"/accessibility.php" -export-ignore -export-subst
 "/action.php" -export-ignore -export-subst
 "/ai_settings.php" -export-ignore -export-subst
 "/amd" -export-ignore -export-subst
@@ -22,6 +23,8 @@
 "/amd/build/admin_help_form.min.js.map" -export-ignore -export-subst
 "/amd/build/admin_help_legacy.min.js" -export-ignore -export-subst
 "/amd/build/admin_help_legacy.min.js.map" -export-ignore -export-subst
+"/amd/build/autocomplete_guard.min.js" -export-ignore -export-subst
+"/amd/build/autocomplete_guard.min.js.map" -export-ignore -export-subst
 "/amd/build/course_document_picker.min.js" -export-ignore -export-subst
 "/amd/build/course_document_picker.min.js.map" -export-ignore -export-subst
 "/amd/build/document_navigation.min.js" -export-ignore -export-subst
@@ -30,6 +33,8 @@
 "/amd/build/document_settings.min.js.map" -export-ignore -export-subst
 "/amd/build/jspdf.min.js" -export-ignore -export-subst
 "/amd/build/jspdf.min.js.map" -export-ignore -export-subst
+"/amd/build/management.min.js" -export-ignore -export-subst
+"/amd/build/management.min.js.map" -export-ignore -export-subst
 "/amd/build/overview.min.js" -export-ignore -export-subst
 "/amd/build/overview.min.js.map" -export-ignore -export-subst
 "/amd/build/question_analysis.min.js" -export-ignore -export-subst
@@ -48,10 +53,12 @@
 "/amd/src/admin_help.js" -export-ignore -export-subst
 "/amd/src/admin_help_form.js" -export-ignore -export-subst
 "/amd/src/admin_help_legacy.js" -export-ignore -export-subst
+"/amd/src/autocomplete_guard.js" -export-ignore -export-subst
 "/amd/src/course_document_picker.js" -export-ignore -export-subst
 "/amd/src/document_navigation.js" -export-ignore -export-subst
 "/amd/src/document_settings.js" -export-ignore -export-subst
 "/amd/src/jspdf.js" -export-ignore -export-subst
+"/amd/src/management.js" -export-ignore -export-subst
 "/amd/src/overview.js" -export-ignore -export-subst
 "/amd/src/question_analysis.js" -export-ignore -export-subst
 "/amd/src/restricted_markings.js" -export-ignore -export-subst
@@ -65,6 +72,7 @@
 "/backup/moodle2/backup_pdfworkspace_stepslib.php" -export-ignore -export-subst
 "/backup/moodle2/restore_pdfworkspace_activity_task.class.php" -export-ignore -export-subst
 "/backup/moodle2/restore_pdfworkspace_stepslib.php" -export-ignore -export-subst
+"/check_status.php" -export-ignore -export-subst
 "/classes" -export-ignore -export-subst
 "/classes/event" -export-ignore -export-subst
 "/classes/event/course_module_instance_list_viewed.php" -export-ignore -export-subst
@@ -78,6 +86,7 @@
 "/classes/form/lecturer_documents.php" -export-ignore -export-subst
 "/classes/form/restricted_upload.php" -export-ignore -export-subst
 "/classes/local" -export-ignore -export-subst
+"/classes/local/accessibility_api.php" -export-ignore -export-subst
 "/classes/local/admin_branding.php" -export-ignore -export-subst
 "/classes/local/admin_help.php" -export-ignore -export-subst
 "/classes/local/comment_content.php" -export-ignore -export-subst
@@ -88,6 +97,8 @@
 "/classes/local/document_removal.php" -export-ignore -export-subst
 "/classes/local/document_settings.php" -export-ignore -export-subst
 "/classes/local/lecturer_access.php" -export-ignore -export-subst
+"/classes/local/management_ui.php" -export-ignore -export-subst
+"/classes/local/pdf_check.php" -export-ignore -export-subst
 "/classes/local/print_images.php" -export-ignore -export-subst
 "/classes/local/question_analysis.php" -export-ignore -export-subst
 "/classes/local/question_provider_manager.php" -export-ignore -export-subst
@@ -107,6 +118,7 @@
 "/classes/privacy" -export-ignore -export-subst
 "/classes/privacy/provider.php" -export-ignore -export-subst
 "/classes/task" -export-ignore -export-subst
+"/classes/task/check_pdf.php" -export-ignore -export-subst
 "/classes/task/render_restricted_document.php" -export-ignore -export-subst
 "/classes/visibility.php" -export-ignore -export-subst
 "/constants.php" -export-ignore -export-subst
@@ -140,6 +152,7 @@
 "/export/README.de.md" -export-ignore -export-subst
 "/export/README.md" -export-ignore -export-subst
 "/export/combined_pdf.py" -export-ignore -export-subst
+"/export/inspect_pdf.py" -export-ignore -export-subst
 "/export/requirements-tested.txt" -export-ignore -export-subst
 "/export/requirements.txt" -export-ignore -export-subst
 "/forward_form.php" -export-ignore -export-subst
@@ -197,6 +210,7 @@
 "/pix/strikethrough.svg" -export-ignore -export-subst
 "/pix/text_color_picker.svg" -export-ignore -export-subst
 "/pix/text_highlight_picker.svg" -export-ignore -export-subst
+"/reading.php" -export-ignore -export-subst
 "/renderable.php" -export-ignore -export-subst
 "/renderer.php" -export-ignore -export-subst
 "/reportform.php" -export-ignore -export-subst
@@ -205,6 +219,7 @@
 "/shared" -export-ignore -export-subst
 "/shared/document-reader.mjs" -export-ignore -export-subst
 "/shared/form.css" -export-ignore -export-subst
+"/shared/password-dialog.mjs" -export-ignore -export-subst
 "/shared/pdf-renderer.mjs" -export-ignore -export-subst
 "/shared/pdfjs" -export-ignore -export-subst
 "/shared/pdfjs/LICENSE" -export-ignore -export-subst
@@ -415,12 +430,15 @@
 "/shared/pdfjs/wasm/qcms_bg.wasm" -export-ignore -export-subst
 "/shared/pdfjs/wasm/quickjs-eval.js" -export-ignore -export-subst
 "/shared/pdfjs/wasm/quickjs-eval.wasm" -export-ignore -export-subst
+"/shared/reading.mjs" -export-ignore -export-subst
 "/shared/ui.css" -export-ignore -export-subst
 "/shared/viewer.css" -export-ignore -export-subst
 "/styles" -export-ignore -export-subst
 "/styles.css" -export-ignore -export-subst
 "/styles/admin_help.css" -export-ignore -export-subst
 "/templates" -export-ignore -export-subst
+"/templates/accessibility_findings.mustache" -export-ignore -export-subst
+"/templates/accessibility_results.mustache" -export-ignore -export-subst
 "/templates/add_comment_editor_placeholder.mustache" -export-ignore -export-subst
 "/templates/comment.mustache" -export-ignore -export-subst
 "/templates/course_document_picker.mustache" -export-ignore -export-subst
@@ -437,6 +455,9 @@
 "/tests/combined_export_test.py" -export-ignore -export-subst
 "/tests/compatibility_test.php" -export-ignore -export-subst
 "/tests/export_visibility_test.php" -export-ignore -export-subst
+"/tests/fixtures" -export-ignore -export-subst
+"/tests/fixtures/reading-pages.pdf" -export-ignore -export-subst
+"/tests/fixtures/structure.pdf" -export-ignore -export-subst
 "/tests/generator" -export-ignore -export-subst
 "/tests/generator/lib.php" -export-ignore -export-subst
 "/tests/lecturer_access_test.php" -export-ignore -export-subst
@@ -444,6 +465,7 @@
 "/tests/marker_history_test.mjs" -export-ignore -export-subst
 "/tests/marker_ui_test.mjs" -export-ignore -export-subst
 "/tests/multi_document_test.php" -export-ignore -export-subst
+"/tests/password_prompt_test.mjs" -export-ignore -export-subst
 "/tests/privacy" -export-ignore -export-subst
 "/tests/privacy/provider_test.php" -export-ignore -export-subst
 "/tests/role_labels_test.php" -export-ignore -export-subst

@@ -26,14 +26,13 @@ PDF Workspace integration documentation. Copyright 2026 Andreas Giesen
    `/dev/null` for the renderer's standard streams. Upload and save a small
    protected PDF in a test activity and open its pages once the background task finishes.
 
-To add a protected PDF, use the normal PDF upload field in the activity settings,
-tick **Protect All Newly Uploaded PDFs** and save. The checkbox applies to every
-new file in that upload. Save regular and protected files in separate uploads.
+To add a protected PDF, open "Files", add the documents and choose "Protected"
+under "Protection for new PDFs" before selecting "Save files". This applies to
+every new file in the upload. Save regular and protected files separately.
 Each protected PDF can have up to 500 pages, a source file up to 64 MiB and
 page images totalling up to 256 MiB. Moodle and PHP upload limits also apply.
 
-Moodle cron prepares one restricted PDF at a time per site. The activity
-settings show pending uploads and conversion errors. The viewer loads the
+Moodle cron prepares one restricted PDF at a time per site. "Files" shows pending uploads and conversion errors. The viewer loads the
 finished JPEGs one page at a time. The lock in the document
 tab identifies a protected PDF. Drawing tools and annotation discussions work in
 the viewer. Text selection and PDF text search are unavailable on the page images.
@@ -50,6 +49,21 @@ Regular exports, course imports and portable Moodle backups omit protected
 documents and their annotations. Include both the Moodle database and its
 file storage in server backups.
 
+## Background PDF checks and protected reading versions
+
+Automatic checks are enabled by default for new PDFs. Configure the export
+interpreter below and keep Moodle cron running. Review findings in "Accessibility";
+existing PDFs can be checked there explicitly. The check is limited to 64 MiB and
+500 pages and does not confirm accessibility. Review the source, tags, reading
+order and meaningful alternatives manually.
+
+Protected reading versions start disabled. If the site administrator allows them,
+someone with `mod/pdfworkspace:managerestricteddocuments` may choose "Protected with
+reading version" for a new upload. Review hidden text in the source first: anyone
+allowed to open that document can copy its extracted text. The reading panel loads
+one requested page at a time; original downloads still require their separate
+permission. Turning the site option off hides existing reading versions.
+
 ## Combined PDF downloads
 
 Combined downloads create a new PDF on the Moodle server. They preserve the
@@ -58,13 +72,15 @@ The stored source PDFs are not changed.
 
 Use the single-document export to save a regular PDF with visible annotations.
 Workspace downloads merge selected regular PDFs, with or without annotations,
-in the download order configured in the activity settings. Document names become
+in the download order configured in "Files". Document names become
 bookmarks.
 
 ## Server prerequisites
 
 The ordinary viewer, original-PDF and comments-only downloads do not need Python.
-Combined PDF and workspace downloads use Python 3.11+ with pypdf, ReportLab and the cryptography AES backend.
+Combined downloads and background accessibility checks use the configured Python
+3.11+ interpreter. Install `requirements.txt` for pypdf, ReportLab and the
+cryptography AES backend. Background PDF checks also require Moodle cron.
 The operating system must provide Python and its `venv`
 module (for example, `python3-venv` on Debian/Ubuntu).
 

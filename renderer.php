@@ -121,6 +121,22 @@ class mod_pdfworkspace_renderer extends plugin_renderer_base {
             $overviewtab,
             $this->pdfworkspace_create_tab($baseurl, 'view', 'document', $pdfworkspacename),
         );
+        if (\mod_pdfworkspace\local\lecturer_access::can_manage_documents($context)) {
+            $cmid = $context->instanceid;
+            $level1[] = new tabobject('files', new moodle_url('/mod/pdfworkspace/documents.php', ['id' => $cmid]),
+                get_string('filestab', 'pdfworkspace'));
+            $snapshot = \mod_pdfworkspace\local\management_ui::snapshot($context);
+            if ($snapshot['pending'] && !in_array($selected, ['files', 'accessibility'], true)) {
+                $this->page->requires->js_call_amd('mod_pdfworkspace/management', 'init', [[
+                    'cmid' => $cmid, 'receipt' => false, 'error' => get_string('pdfrefreshfailed', 'pdfworkspace'),
+                ]]);
+            }
+            $label = get_string('accessibilitytab', 'pdfworkspace') . ' ' .
+                html_writer::span(s($snapshot['badgelabel']), 'badge badge-light bg-light text-dark',
+                    ['data-pdfworkspace-check-badge' => '']);
+            $level1[] = new tabobject('accessibility', new moodle_url('/mod/pdfworkspace/accessibility.php', ['id' => $cmid]), $label,
+                get_string('accessibilitytab', 'pdfworkspace') . ' ' . $snapshot['badgelabel']);
+        }
         return $this->tabtree($level1, $selected, $inactive);
     }
 

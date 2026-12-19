@@ -38,12 +38,12 @@ Click a preview to open the full-size screenshot.
 </tr>
 <tr>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-manage-saved-pdfs.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-manage-saved-pdfs.png" width="300" height="138" alt="Regular activity settings: choose PDFs and their combined download order"></a><br>
-<sub>Regular activity settings: choose PDFs and their combined download order</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-manage-saved-pdfs.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-manage-saved-pdfs.png" width="300" height="138" alt="Earlier document-management layout: PDFs and combined-download order"></a><br>
+<sub>Earlier document-management layout: PDFs and combined-download order</sub>
 </td>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-import-course-pdfs.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-import-course-pdfs.png" width="176" height="180" alt="Regular activity settings: import individual PDFs or course sections"></a><br>
-<sub>Regular activity settings: import individual PDFs or course sections</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-import-course-pdfs.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-import-course-pdfs.png" width="176" height="180" alt="Earlier import layout: individual PDFs or course sections"></a><br>
+<sub>Earlier import layout: individual PDFs or course sections</sub>
 </td>
 </tr>
 <tr>
@@ -63,6 +63,8 @@ Click a preview to open the full-size screenshot.
 ## Features
 
 - Multiple PDFs in one activity, with a tab for each document.
+- A separate "Files" tab for uploads, course imports, document order and download selection.
+- An "Accessibility" tab with background PDF checks, grouped findings and source-editing guidance.
 - Drawing, highlighting, text, pin and area markings, with optional comment threads.
 - Configurable visibility for participant and staff annotations.
 - An overview of questions, answers, your own posts and reports.
@@ -75,7 +77,7 @@ Supports Moodle 4.5, 5.0, 5.1, 5.2 and 5.3.
 
 1. Install the plugin as `mod/pdfworkspace` below Moodle's plugin directory.
 2. Complete installation through **Site administration → Notifications**.
-3. Add a **PDF Workspace** activity to a course. Upload PDFs or select them from the course.
+3. Add and save a "PDF Workspace" activity, then open "Files" to upload PDFs or import them from the course.
 4. Configure annotation audiences and the downloads available to participants.
 
 For Moodle installations using the split web directory, the plugin belongs in
@@ -108,12 +110,31 @@ attachments. Participant access remains unchanged, and personal private notes st
 private. Course administrators configure responsibilities and keep their management
 access. The labels follow the course's role names.
 
-Use **Manage documents** to add ordinary PDFs, choose documents for combined
-downloads and set their order in the workspace and downloads. Change display names
-directly on the document tabs. Protected PDFs and PDFs with markings or discussions
-cannot be replaced or removed through this form; contact course administration
-when they need replacing. Responsibilities and download and communication rules
+Open "Files" to upload PDFs, import eligible course documents and manage display
+names, document order and combined-download selection. Changes to order, selection
+and removals take effect with "Save files", independently of activity settings.
+The bin removes a PDF from the draft list; the restore icon puts it back before
+saving. Rename document tabs directly using their edit icon.
+
+Assigned teaching staff can maintain ordinary unmarked PDFs. Protected PDFs and
+PDFs with markings or discussions require course administration and the relevant
+additional permission. Responsibilities and download and communication rules
 remain in the activity settings.
+
+### Review PDF findings
+
+After saving an upload or import, a dismissible dialog shows its background-check
+status. Open "Accessibility" to review findings or check an existing PDF without
+saving activity settings. The tab badge draws attention to findings, queued checks
+and unchecked PDFs. Each finding includes a type, suggested review priority and
+guidance for correcting the source. Automated findings cannot confirm accessibility;
+review the source and reading order even when no findings are reported.
+
+Background checks use Moodle cron and the configured Python export interpreter.
+They cover up to 500 pages and 64 MiB per PDF. See the [server setup](export/README.md).
+Protected text reading versions require both the site-wide permission and explicit
+approval by someone allowed to manage protection for that upload. They start disabled.
+Original-file download permissions remain separate.
 
 ### Open a password-protected PDF
 
@@ -128,9 +149,10 @@ browser password and still require documents they can process independently.
 
 ### Restrict access to PDF originals
 
-In the activity settings, add the files in the usual PDF upload field and select
-**Protect All Newly Uploaded PDFs** before saving. The checkbox applies to all
-new files in the current upload. Save regular and protected uploads separately.
+In "Files", add PDFs and choose "Protected" under "Protection for new PDFs"
+before saving. The choice applies to all new files in that upload. Save regular
+and protected uploads separately. Protection controls require their existing
+administrative permission.
 
 Protected documents appear with a lock in the usual document tabs. Users can
 annotate rendered pages and discuss those annotations in the same viewer.
@@ -141,9 +163,7 @@ server configuration and backup guidance.
 
 ### Import PDFs from the course
 
-In the activity settings, tick several PDFs under **Individual PDFs from This
-Course**, or select one or more course sections to import all eligible PDFs in
-them. The picker finds locally stored PDF files in visible File and Folder
+In "Files", choose individual course PDFs or course sections to import their eligible PDFs. The picker finds locally stored PDF files in visible File and Folder
 resources and in other PDF Workspace activities in the same course. Sources and
 their sections must be unrestricted and shown on the course page. For another
 workspace, you also need permission to view it and manage its files. The import
@@ -151,12 +171,12 @@ copies the PDF. Its markings and discussions stay in the source workspace.
 
 ### Remove PDFs with markings or comments
 
-Site administrators and users with editing rights and the **Remove PDFs with
-markings and discussions** permission (`mod/pdfworkspace:deleteannotateddocument`)
-can remove annotated PDFs in the activity settings. A red border identifies the
-removal checkbox for a PDF with markings or comments. Tick the checkbox, choose
-**Remove anyway**, then save the settings to remove the PDF and its markings and
-discussions. At least one PDF must stay in the workspace.
+Course administrators with the "Remove PDFs with markings and discussions"
+permission (`mod/pdfworkspace:deleteannotateddocument`) can remove annotated PDFs
+in "Files". Use the bin, confirm "Remove anyway", then choose "Save files" to
+remove the PDF and its markings and discussions. The restore icon cancels a
+pending removal before saving. Assigned teaching staff cannot remove these PDFs,
+even if they hold the additional deletion permission.
 
 ## Finding questions and replies
 

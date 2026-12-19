@@ -35,6 +35,12 @@ if ($ADMIN->fulltree) {
             get_string('global_setting_useprint_comments', 'pdfworkspace'),
         get_string('global_setting_useprint_comments_desc', 'pdfworkspace') . \mod_pdfworkspace\local\admin_help::icon('exports'), 0));
 
+    foreach (['autocheckpdf' => 1, 'allowpdfreading' => 0] as $setting => $default) {
+        $settings->add(new admin_setting_configcheckbox('mod_pdfworkspace/' . $setting,
+            get_string($setting, 'pdfworkspace'), get_string($setting . '_desc', 'pdfworkspace') .
+                \mod_pdfworkspace\local\admin_help::icon('pdfchecks'), $default));
+    }
+
     $settings->add(new admin_setting_configtext('mod_pdfworkspace/exportpython',
         get_string('combinedexportpython', 'pdfworkspace'),
         get_string('combinedexportpython_desc', 'pdfworkspace') . \mod_pdfworkspace\local\admin_help::icon('exports'), '', PARAM_RAW_TRIMMED));

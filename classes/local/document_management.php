@@ -28,13 +28,23 @@ defined('MOODLE_INTERNAL') || die();
 
 /** Document-only mutations; never accepts activity settings or assignment changes. */
 final class document_management {
+    /** Effective per-PDF limit, including the analysis/protected renderer bound. */
+    public static function maxbytes(\context_module $context): int {
+        global $CFG;
+        require_once($CFG->libdir . '/filelib.php');
+        $course = get_course($context->get_course_context()->instanceid);
+        return min(restricted_renderer::MAX_BYTES, get_max_upload_file_size((int)$CFG->maxbytes,
+            (int)$course->maxbytes, (int)get_config('mod_pdfworkspace', 'maxbytes')));
+    }
+
     public static function save(\context_module $context, \stdClass $data): void {
         global $DB;
         if (!lecturer_access::can_manage_documents($context)) {
             throw new \required_capability_exception($context, 'moodle/course:manageactivities', 'nopermissions', '');
         }
         $activity = lecturer_access::activity($context);
-        if (!empty($data->protectuploads) || !empty($data->protecteduploads) || !empty($data->removepending)) {
+        $administrative = has_capability('moodle/course:manageactivities', $context);
+        if (!$administrative && (!empty($data->protectuploads) || !empty($data->protecteduploads) || !empty($data->removepending))) {
             throw new \moodle_exception('documentmanagement_protectedlocked', 'pdfworkspace');
         }
         $lock = document_removal::lock($activity->id);
@@ -44,10 +54,10 @@ final class document_management {
             $remove = [];
             foreach ($documents as $document) {
                 if (!empty($data->{'removedocument_' . $document->id}) || !empty($data->{'remove_' . $document->id})) {
-                    if (!empty($document->restrictedid)) {
+                    if (!$administrative && !empty($document->restrictedid)) {
                         throw new \moodle_exception('documentmanagement_protectedlocked', 'pdfworkspace');
                     }
-                    if ($DB->record_exists('pdfworkspace_annotations', ['documentid' => $document->id])) {
+                    if (!$administrative && $DB->record_exists('pdfworkspace_annotations', ['documentid' => $document->id])) {
                         throw new \moodle_exception('documentlocked', 'pdfworkspace');
                     }
                     $remove[] = (int)$document->id;
@@ -56,12 +66,21 @@ final class document_management {
             // Only document fields reach the shared services. Activity, audience and assignment fields are ignored.
             $safe = (object)[
                 'id' => $activity->id, 'instance' => $activity->id, 'coursemodule' => $context->instanceid,
-                'files' => (int)($data->files ?? 0), 'protecteduploads' => '',
+                'files' => (int)($data->files ?? 0),
+                'protecteduploads' => $administrative ? (string)($data->protecteduploads ?? '') : '',
+                'removepending' => $administrative ? (array)($data->removepending ?? []) : [],
                 'courseimportsections' => array_map('intval', (array)($data->courseimportsections ?? [])),
                 'courseimportfiles' => array_map('intval', (array)($data->courseimportfiles ?? [])),
             ];
-            [, $coursefiles] = \pdfworkspace_resolve_course_documents($safe);
-            \pdfworkspace_set_mainfile($safe, $remove, $coursefiles);
+            [$catalogue, $coursefiles] = \pdfworkspace_resolve_course_documents($safe);
+            $confirmations = [];
+            foreach ($remove as $documentid) {
+                $confirmations[$documentid] = clean_param($data->{'confirmremovedocument_' . $documentid} ?? '', PARAM_ALPHANUM);
+            }
+            \pdfworkspace_set_mainfile($safe, $remove, $coursefiles, $confirmations);
+            if ($administrative && $coursefiles && !empty($data->courseimporthide)) {
+                $catalogue->hide_complete_sources($coursefiles);
+            }
             foreach ($documents as $document) {
                 foreach (['exportorder_', 'exportincluded_'] as $prefix) {
                     $field = $prefix . $document->id;

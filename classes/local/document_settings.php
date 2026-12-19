@@ -15,7 +15,7 @@
 // along with Moodle. If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Shared PDF table for activity settings and assigned document maintainers.
+ * PDF file table for authorised document management.
  *
  * @package mod_pdfworkspace
  * @copyright 2026 Andreas Giesen <andreas@108design.com>
@@ -28,7 +28,7 @@ use html_writer;
 
 defined('MOODLE_INTERNAL') || die();
 
-/** Shared saved-PDF table for activity settings and assigned document maintainers. */
+/** Saved-PDF table, independent of activity settings and technical findings. */
 final class document_settings {
     /**
      * Add the native document rows, removal checks, selection and order controls.
@@ -44,11 +44,12 @@ final class document_settings {
         global $DB, $PAGE;
         $canprotect = !$documentonly && has_capability(restricted_documents::MANAGE, $context);
         $documents = pdfworkspace_get_view_documents($activityid, $context->id);
+        if (!$documents && (!$canprotect || !restricted_documents::pending($activityid))) {
+            return;
+        }
         $mform->addElement('header', 'existingdocuments', get_string('documentsupload', 'pdfworkspace'));
-        $trash = html_writer::tag('span', '', ['class' => 'fa fa-trash', 'aria-hidden' => 'true']);
-        $header = html_writer::div($trash, '', ['title' => get_string('removedocument', 'pdfworkspace'),
-            'aria-label' => get_string('removedocument', 'pdfworkspace')]);
-        foreach (['document', 'workspaceinclude', 'documentorder'] as $key) {
+        $header = '';
+        foreach (['document', 'workspaceinclude', 'fileactions'] as $key) {
             $header .= html_writer::div(get_string($key, 'pdfworkspace'));
         }
         $mform->addElement('static', 'documentcolumns', '',
@@ -66,13 +67,14 @@ final class document_settings {
             $remove = 'removedocument_' . $document->id;
             $include = 'exportincluded_' . $document->id;
             $order = 'exportorder_' . $document->id;
-            $label = html_writer::tag('span', s($title), ['class' => 'pdfworkspace-document-filename',
-                'title' => $document->filename]);
+            $label = html_writer::span($GLOBALS['OUTPUT']->render(
+                \pdfworkspace_document_title_editable($document, $context->instanceid, true)), 'pdfworkspace-document-filename');
             if ($restricted) {
                 $label = html_writer::span($label . ' ' .
                     html_writer::span(get_string('restrictedbadge', 'pdfworkspace'), 'badge pdfworkspace-protected-badge'),
                     'pdfworkspace-protected-name');
             }
+            $label = html_writer::div($label, 'pdfworkspace-document-info text-break');
             if ($restricted && !$canprotect) {
                 $attributes['disabled'] = 'disabled';
                 $attributes['title'] = get_string('documentmanagement_protectedlocked', 'pdfworkspace');
@@ -88,7 +90,7 @@ final class document_settings {
                 }
             }
             $elements = [
-                $mform->createElement('advcheckbox', $remove, '', '', $attributes, [0, 1]),
+                $mform->createElement('advcheckbox', $remove, '', get_string('removedocument', 'pdfworkspace'), $attributes, [0, 1]),
                 $mform->createElement('static', 'documentname_' . $document->id, '', $label),
             ];
             if ($restricted) {
@@ -110,6 +112,10 @@ final class document_settings {
                 $mform->setDefault($include, (int)$document->exportincluded);
             }
         }
+        $mform->addElement('static', 'pendingfileremovals', '', html_writer::div(
+            html_writer::tag('p', get_string('filedraftpending', 'pdfworkspace'), ['class' => 'mb-2']) .
+            html_writer::tag('ul', '', ['class' => 'mb-0', 'data-pdfworkspace-removal-list' => '']),
+            'alert alert-warning', ['hidden' => 'hidden', 'data-pdfworkspace-removals' => '', 'role' => 'status']));
         $mform->addElement('static', 'workspaceexplanation', '',
             get_string('documentorder_help', 'pdfworkspace') . admin_help::icon('documentmanagement'));
         $mform->addElement('static', 'workspaceorderlabels', '', html_writer::div('', 'pdfworkspace-order-labels', [
@@ -122,6 +128,9 @@ final class document_settings {
             'title' => get_string('documentdeleteaction', 'pdfworkspace'),
             'warning' => get_string('documentdeletewarning', 'pdfworkspace', '{filename}'),
             'confirm' => get_string('documentdeleteconfirm', 'pdfworkspace'),
+            'remove' => get_string('fileremove', 'pdfworkspace'),
+            'actions' => get_string('fileactions', 'pdfworkspace'),
+            'undo' => get_string('fileremoveundo', 'pdfworkspace'),
         ]]);
         if ($canprotect) {
             foreach (\mod_pdfworkspace\local\restricted_documents::pending($activityid) as $document) {

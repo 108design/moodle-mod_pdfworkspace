@@ -71,7 +71,7 @@ export async function init(
     initControls();
     let pdfRenderer;
     try {
-        pdfRenderer = await import(M.cfg.wwwroot + '/mod/pdfworkspace/shared/pdf-renderer.mjs?v=20261204-password-prompt');
+        pdfRenderer = await import(M.cfg.wwwroot + '/mod/pdfworkspace/shared/pdf-renderer.mjs?v=20261218-structure');
     } catch (error) {
         console.error('PDF Workspace renderer could not be loaded', error);
         document.getElementById('viewer').textContent = M.util.get_string('error:openingPDF', 'pdfworkspace');
@@ -1054,6 +1054,12 @@ export async function init(
                 const contentWrapper = document.getElementById('content-wrapper');
                 const viewer = document.getElementById('viewer');
                 const currentPageInput = document.getElementById('currentPage');
+                const reading = document.getElementById('pdfworkspace-reading');
+                const setReadingPage = number => {
+                    if (reading && reading.dataset.page !== String(number)) {
+                        reading.dataset.page = String(number);
+                    }
+                };
                 let requestedPosition = null;
                 let editingPageNumber = false;
 
@@ -1104,6 +1110,7 @@ export async function init(
                  * @param {number} visiblePageNum Page number
                  */
                 function showPage(visiblePageNum) {
+                    setReadingPage(visiblePageNum);
                     for (const number of [visiblePageNum, visiblePageNum - 1, visiblePageNum + 1]) {
                         const page = document.getElementById('pageContainer' + number);
                         if (page?.dataset.loaded === 'false') {
@@ -1120,6 +1127,10 @@ export async function init(
                     if (!editingPageNumber) {
                         currentPageInput.value = visiblePageNum;
                     }
+                    if (oldPageNumber !== visiblePageNum) {
+                        document.getElementById('pdfworkspace-position').textContent =
+                            viewer.dataset.page + ' ' + visiblePageNum + ' / ' + NUM_PAGES;
+                    }
                     oldPageNumber = visiblePageNum;
                 }
 
@@ -1127,6 +1138,9 @@ export async function init(
                 // Add scroll event to dynamically load the single pages of the pdf.
                 var scrollTimer = null;
                 contentWrapper.addEventListener('scroll', function () {
+                    if (reading && NUM_PAGES && viewer.children.length === NUM_PAGES) {
+                        setReadingPage(visiblePageNumber());
+                    }
                     clearTimeout(scrollTimer);
                     scrollTimer = setTimeout(() => {
                         if (NUM_PAGES) {
@@ -1623,6 +1637,7 @@ export async function init(
                                         currentPageInput.value = _page;
                                         currentPageInput.max = NUM_PAGES;
                                         oldPageNumber = _page;
+                                        setReadingPage(_page);
                                         document.getElementById('sumPages').innerHTML = NUM_PAGES;
 
                                         //pick annotation, if the annotation id has been passed
@@ -1959,6 +1974,7 @@ export async function init(
                         var active = document.querySelector('.toolbar button.active');
                         if (active) {
                             active.classList.remove('active');
+                            active.setAttribute('aria-pressed', 'false');
 
                             switch (tooltype) {
                                 case 'cursor':
@@ -1984,6 +2000,7 @@ export async function init(
 
                         if (button) {
                             button.classList.add('active');
+                            button.setAttribute('aria-pressed', 'true');
                         }
                         if (tooltype !== type) {
                             localStorage.setItem(RENDER_OPTIONS.documentId + '/tooltype', type);
@@ -9691,6 +9708,9 @@ export async function init(
                                     var canvas = page.querySelector('canvas');
                                     page.setAttribute('id', 'pageContainer' + pageNumber);
                                     page.setAttribute('data-page-number', pageNumber);
+                                    page.setAttribute('role', 'group');
+                                    page.setAttribute('aria-label', document.getElementById('viewer').dataset.page + ' ' + pageNumber);
+                                    canvas.setAttribute('aria-hidden', 'true');
                                     canvas.mozOpaque = true;
                                     canvas.setAttribute('id', 'page' + pageNumber);
                                     return page;

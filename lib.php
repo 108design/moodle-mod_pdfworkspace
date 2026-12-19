@@ -191,8 +191,11 @@ function pdfworkspace_update_instance($data, $mform) {
         $transaction = $DB->start_delegated_transaction();
         $DB->update_record('pdfworkspace', $data);
         \mod_pdfworkspace\local\lecturer_access::save_settings($data, context_module::instance($data->coursemodule));
-        pdfworkspace_set_mainfile($data, $removedocumentids, $coursefiles, $removalconfirmations);
-        pdfworkspace_save_workspace_selection($data);
+        // The native settings form has no document fields. Saving settings never starts PDF work.
+        if (property_exists($data, 'files') || $removedocumentids || $coursefiles || !empty($data->removepending)) {
+            pdfworkspace_set_mainfile($data, $removedocumentids, $coursefiles, $removalconfirmations);
+            pdfworkspace_save_workspace_selection($data);
+        }
 
         $completiontimeexpected = !empty($data->completionexpected) ? $data->completionexpected : null;
         \core_completion\api::update_completion_date_event($data->coursemodule, 'pdfworkspace', $data->id,

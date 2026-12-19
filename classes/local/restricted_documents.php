@@ -78,8 +78,9 @@ final class restricted_documents {
      * @param \context_module $context Workspace context
      * @param string $title Plain-text name displayed to viewers
      * @param \stored_file $upload Current user's Moodle draft PDF
+     * @param bool $reading Explicit approval for this upload only
      */
-    public static function queue(\context_module $context, string $title, \stored_file $upload): void {
+    public static function queue(\context_module $context, string $title, \stored_file $upload, bool $reading = false): void {
         global $DB, $USER;
         require_capability('mod/pdfworkspace:view', $context);
         lecturer_access::require_open($context);
@@ -105,6 +106,15 @@ final class restricted_documents {
                 'contextid' => $context->id, 'component' => 'mod_pdfworkspace', 'filearea' => self::ORIGINAL,
                 'itemid' => $id, 'filepath' => '/', 'filename' => $upload->get_filename(), 'mimetype' => 'application/pdf',
             ], $upload);
+            if ($reading) {
+                if (!pdf_check::readings_allowed()) {
+                    throw new \moodle_exception('restricteduploadselectionchanged', 'pdfworkspace');
+                }
+                get_file_storage()->create_file_from_string([
+                    'contextid' => $context->id, 'component' => 'mod_pdfworkspace', 'filearea' => pdf_check::READING,
+                    'itemid' => $id, 'filepath' => '/', 'filename' => $upload->get_contenthash() . '.approved',
+                ], '1');
+            }
             $task = new \mod_pdfworkspace\task\render_restricted_document();
             $task->set_custom_data(['documentid' => $id]);
             \core\task\manager::queue_adhoc_task($task);
@@ -146,8 +156,9 @@ final class restricted_documents {
                     'itemid' => $document->id, 'filepath' => '/', 'filename' => "page-$number.jpg", 'mimetype' => 'image/jpeg',
                 ], $path);
             }
-            self::register_in_viewer($document->pdfworkspaceid, $document->id, $document->title, $original);
+            $docid = self::register_in_viewer($document->pdfworkspaceid, $document->id, $document->title, $original);
             $DB->set_field(self::TABLE, 'pagecount', count($pages), ['id' => $document->id]);
+            pdf_check::enqueue($context->instanceid, $docid);
             $transaction->allow_commit();
             return true;
         } catch (\Throwable $exception) {
@@ -189,12 +200,13 @@ final class restricted_documents {
      * @param int $id Protected document ID
      * @param string $title Display name
      * @param \stored_file $original Its private file
+     * @return int Stable viewer document ID
      */
-    public static function register_in_viewer(int $activityid, int $id, string $title, \stored_file $original): void {
+    public static function register_in_viewer(int $activityid, int $id, string $title, \stored_file $original): int {
         global $DB;
         $previous = $DB->get_field_sql('SELECT MAX(sortorder) FROM {pdfworkspace_documents} WHERE pdfworkspaceid = ?',
             [$activityid]);
-        $DB->insert_record('pdfworkspace_documents', [
+        return $DB->insert_record('pdfworkspace_documents', [
             'pdfworkspaceid' => $activityid, 'restrictedid' => $id, 'filepath' => '/',
             'filename' => $original->get_filename(), 'displayname' => $title,
             'contenthash' => $original->get_contenthash(), 'sortorder' => (int)$previous + 1,
@@ -266,11 +278,12 @@ final class restricted_documents {
             }
             $storage = get_file_storage();
             $transaction = $DB->start_delegated_transaction();
-            foreach ([self::ORIGINAL, self::PAGE] as $area) {
+            foreach ([self::ORIGINAL, self::PAGE, pdf_check::READING] as $area) {
                 $storage->delete_area_files($context->id, 'mod_pdfworkspace', $area, $document->id);
             }
             if ($docid = $DB->get_field('pdfworkspace_documents', 'id',
                     ['restrictedid' => $id, 'pdfworkspaceid' => $document->pdfworkspaceid])) {
+                $storage->delete_area_files($context->id, 'mod_pdfworkspace', pdf_check::REPORT, $docid);
                 document_removal::delete_discussion($context, $document->pdfworkspaceid, $docid);
                 $DB->delete_records('pdfworkspace_documents', ['id' => $docid, 'restrictedid' => $id]);
             }

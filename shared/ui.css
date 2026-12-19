@@ -15,6 +15,11 @@
     --pdf-ui-surface: #fbfaff;
 }
 
+/* Keep the toolbar and keyboard focus ring inside the mobile course gutter. */
+.path-mod-pdfworkspace #pdfworkspace_index > .row {
+    margin-inline: 0;
+}
+
 .path-mod-pdfworkspace #pdfworkspace_index #pdftoolbar {
     background: var(--pdf-ui-surface);
     border: 1px solid var(--pdf-ui-border);
@@ -88,6 +93,8 @@
     box-shadow: inset 0 0 0 1px #e6daef;
 }
 
+.path-mod-pdfworkspace #pdfworkspace_index #content-wrapper:focus-visible,
+.path-mod-pdfworkspace #pdfworkspace_index #toolbarContent #currentPage:focus-visible,
 .path-mod-pdfworkspace #pdfworkspace_index #toolbarContent button:focus-visible,
 .path-mod-pdfworkspace #pdfworkspace_index #toolbarContent a:focus-visible,
 .path-mod-pdfworkspace #pdfworkspace_index #toolbarContent select:focus-visible,

@@ -140,10 +140,103 @@ export async function renderTextLayer(page, container, viewport) {
     if (page.imageOnly) {
         return;
     }
+    const structure = page.getStructTree?.().catch(() => null);
+    const stream = page.streamTextContent({includeMarkedContent: true});
     const layer = new TextLayer({
-        textContentSource: page.streamTextContent(),
+        textContentSource: stream.pipeThrough(new TransformStream({
+            transform(chunk, controller) {
+                if (chunk.lang) {
+                    container.lang = chunk.lang;
+                }
+                controller.enqueue(chunk);
+            },
+        })),
         container,
         viewport,
     });
     await layer.render();
+    const tree = await structure;
+    if (tree) {
+        applyStructure(container, tree);
+    }
+}
+
+const roles = new Map(Object.entries({
+    P: 'paragraph', L: 'list', LI: 'listitem', Table: 'table', TR: 'row', TH: 'columnheader',
+    TD: 'cell', THead: 'rowgroup', TBody: 'rowgroup', TFoot: 'rowgroup', BlockQuote: 'blockquote',
+    Code: 'code', Figure: 'figure', Note: 'note', Sect: 'group', H: 'heading',
+}));
+
+// Keep PDF.js's positioned spans as the single source of text. Move whole marked runs
+// into layout-neutral wrappers in logical order only after validating their references.
+function applyStructure(container, tree) {
+    const runs = new Map();
+    for (const run of container.querySelectorAll('.markedContent[id]')) {
+        const id = run.id;
+        run.removeAttribute('id');
+        if (run.closest('[aria-hidden="true"]')) {
+            continue;
+        }
+        // Ambiguous or nested runs must remain in their original text layer.
+        if (runs.has(id) || run.querySelector('.markedContent[id]')) {
+            return;
+        }
+        runs.set(id, run);
+    }
+    const moves = new Map();
+    let remaining = 20000;
+    let valid = true;
+    const build = (node, parent, depth) => {
+        if (!valid || --remaining < 0 || depth > 64) {
+            valid = false;
+            return;
+        }
+        if (!node || typeof node !== 'object' || (node.children && !Array.isArray(node.children))) {
+            valid = false;
+            return;
+        }
+        if (node.type === 'content') {
+            const run = runs.get(node.id);
+            if (run && !moves.has(run)) {
+                const slot = document.createComment('PDF content');
+                parent.append(slot);
+                moves.set(run, slot);
+            }
+            return;
+        }
+        const wrapper = document.createElement('span');
+        wrapper.className = 'markedContent';
+        const heading = /^H([1-6])$/.exec(node.role);
+        if (heading) {
+            wrapper.setAttribute('role', 'heading');
+            wrapper.setAttribute('aria-level', heading[1]);
+        } else if (roles.has(node.role)) {
+            wrapper.setAttribute('role', node.role === 'TH' && node.scope === 'Row' ? 'rowheader' : roles.get(node.role));
+        }
+        if (node.lang) {
+            wrapper.lang = node.lang;
+        }
+        for (const child of node.children || []) {
+            build(child, wrapper, depth + 1);
+            if (!valid) {
+                return;
+            }
+        }
+        if (node.alt && ['Figure', 'Formula'].includes(node.role)) {
+            wrapper.setAttribute('role', 'img');
+            wrapper.setAttribute('aria-label', node.alt);
+        }
+        if (wrapper.hasChildNodes() || wrapper.hasAttribute('aria-label')) {
+            parent.append(wrapper);
+        }
+    };
+    const fragment = document.createDocumentFragment();
+    build(tree, fragment, 0);
+    if (!valid) {
+        return;
+    }
+    for (const [run, slot] of moves) {
+        slot.replaceWith(run);
+    }
+    container.append(fragment);
 }

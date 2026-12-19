@@ -159,10 +159,10 @@ $string['restrictedbadge'] = 'Geschützt';
 $string['restricteduploadlabel'] = 'Schutz für neue PDFs';
 $string['restricteduploadlabel_help'] = 'Moodle erzeugt die Seitenbilder im Hintergrund. Pro PDF sind bis zu 500 Seiten, 64 MiB für das Original und 256 MiB für die Seitenbilder möglich. Für den Originaldownload ist ein eigenes Recht nötig.';
 $string['restricteduploadcheck'] = 'Alle neu hochgeladenen PDFs schützen';
-$string['restricteduploadselectionchanged'] = 'Die Auswahl stammt aus einer früheren Version des Formulars. Setzen Sie den Haken für alle neuen PDFs oder laden Sie die Einstellungen neu.';
+$string['restricteduploadselectionchanged'] = 'Die Schutzoptionen haben sich geändert. Laden Sie vor dem Upload die Seite "Dateien" neu.';
 $string['adminhelp_restrictedupload'] = 'Reguläre und geschützte PDFs hochladen';
-$string['adminhelp_restrictedupload_help'] = 'Das Kästchen gilt für alle Dateien im Uploadfeld darüber. Laden Sie reguläre und geschützte PDFs getrennt hoch und speichern Sie nach jedem Upload.';
-$string['adminhelp_restrictedupload_article'] = '<p>Laden Sie zuerst die regulären PDFs hoch und speichern Sie die Einstellungen. Öffnen Sie sie erneut, laden Sie die geschützten PDFs hoch und aktivieren Sie <strong>„Alle neu hochgeladenen PDFs schützen“</strong>. Speichern Sie erneut.</p><p>Moodle bereitet die Seiten im Hintergrund auf. Laden Sie die Aktivität neu, um die fertigen Dokumente zu sehen. Die Einstellungen zeigen ausstehende Uploads und Fehler bei der Verarbeitung. Dort können Sie solche Uploads entfernen und Ersatz hochladen.</p><p>Bereits gespeicherte PDFs behalten ihren Schutzstatus. Für Dateien aus <strong>„PDFs im Kurs auswählen“</strong> gilt diese Option nicht.</p>';
+$string['adminhelp_restrictedupload_help'] = 'Die Auswahl gilt für alle Dateien dieses Uploads. Speichern Sie Gruppen mit unterschiedlichem Schutz getrennt.';
+$string['adminhelp_restrictedupload_article'] = '<p>Wählen Sie unter "Dateien" die Option "Standard" für reguläre PDFs oder "Geschützt" für Seitenbilder. Falls verfügbar, erlaubt "Geschützt mit Lesefassung" allen mit Dokumentzugriff, ausgelesenen Text zu kopieren. Prüfen Sie die Quelle vorher auf verborgenen Text. Nur einfacher getaggter Text lässt sich aufbereiten. Der Originaldownload erfordert ein gesondertes Recht.</p><p>Wählen Sie für jeden Stapel "Dateien speichern". Bestehende Dokumente und Kursimporte behalten ihren Schutz. Moodle erzeugt die Seitenbilder im Hintergrund. Ausstehende und fehlgeschlagene geschützte Uploads erscheinen unter "Dateien". Dort kann die Kursadministration mit dem Recht zur Schutzverwaltung sie entfernen.</p>';
 $string['restricteddocumenttitle'] = 'Anzeigename';
 $string['restrictedpdf'] = 'PDF-Datei';
 $string['restrictedpdf_help'] = 'Der Server wandelt das PDF im Hintergrund in Seitenbilder um. Pro Dokument sind bis zu 500 Seiten, 64 MiB für die Quelldatei und insgesamt 256 MiB für Seitenbilder möglich. Die Uploadgrenzen von Moodle gelten weiterhin.';
@@ -182,7 +182,7 @@ $string['restrictedrenderer_desc'] = 'Absoluter Pfad zum ausführbaren Poppler-P
 $string['restrictedrenderersetup'] = 'Die Website-Administration muss zuerst den PDF-Renderer in den Einstellungen von PDF Workspace einrichten.';
 $string['adminhelp_restricteddocuments'] = 'Geschützte Dokumente ansehen';
 $string['adminhelp_restricteddocuments_help'] = 'Die Seiten werden als Bilder angezeigt. Für das Original-PDF ist eine eigene Berechtigung nötig.';
-$string['adminhelp_restricteddocuments_article'] = '<p>Ein Schloss kennzeichnet geschützte PDFs in der Dokumentleiste. Markieren Sie die Seiten wie gewohnt und klicken Sie auf eine Markierung, um ihre Kommentare zu öffnen. Mit dem Textmarker können Sie frei zeichnen. Eine Textauswahl ist auf Seitenbildern nicht möglich.</p><p>Mit dem separaten Downloadrecht finden Sie das Original im Downloadmenü.</p>';
+$string['adminhelp_restricteddocuments_article'] = '<p>Ein Schloss kennzeichnet geschützte PDFs in der Dokumentleiste. Markieren Sie die Seiten wie gewohnt und klicken Sie auf eine Markierung, um ihre Kommentare zu öffnen. Mit dem Textmarker können Sie frei zeichnen. Eine Textauswahl ist auf Seitenbildern nicht möglich.</p><p>Mit dem separaten Downloadrecht finden Sie das Original im Downloadmenü.</p><p>Öffnen Sie die „Lesefassung“ über dem Viewer, falls vorhanden. Dort können Sie den Text der aktuellen Seite lesen und kopieren. Beim Blättern wechselt der Text mit. Fehlt die Lesefassung, hilft das Kursteam weiter.</p>';
 $string['restrictedmarkframe'] = 'Rahmen';
 $string['restrictedmarkpin'] = 'Pin';
 $string['restrictedmarkpen'] = 'Stift';
@@ -208,7 +208,7 @@ $string['privacy:metadata:restrictedmarktext'] = 'Text eines Textfelds.';
 $string['privacy:metadata:restrictedmarkcomments'] = 'Kommentare zu Markierungen auf geschützten Seiten.';
 $string['adminhelp_restrictedsetup'] = 'Geschützte Dokumente einrichten';
 $string['adminhelp_restrictedsetup_help'] = 'Moodle prüft das Anlegen und den Originaldownload über getrennte Berechtigungen.';
-$string['adminhelp_restrictedsetup_article'] = '<p>Die Website-Administration hinterlegt den Pfad zu Popplers <code>pdftoppm</code>. Berechtigte Personen laden PDFs in den Aktivitätseinstellungen hoch und aktivieren <strong>„Alle neu hochgeladenen PDFs schützen“</strong>. Bereits anderswo veröffentlichte Kopien behalten ihre bisherigen Rechte.</p><p>Geschützte PDFs und ihre Kommentare bleiben außerhalb von Kursimporten, Workspace-Exporten und portablen Moodle-Backups. Sichern Sie die Moodle-Datenbank und den Dateispeicher gemeinsam.</p><p>Die Serveradministration aktualisiert Poppler separat. Lesen Sie dazu „Sicherheit und regelmäßige Wartung“ in <code>export/README.de.md</code>.</p>';
+$string['adminhelp_restrictedsetup_article'] = '<p>Die Website-Administration hinterlegt den Pfad zu Popplers <code>pdftoppm</code>. Berechtigte Personen laden PDFs unter "Dateien" hoch und wählen <strong>„Geschützt“</strong>. Bereits anderswo veröffentlichte Kopien behalten ihre bisherigen Rechte.</p><p>Geschützte PDFs und ihre Kommentare bleiben außerhalb von Kursimporten, Workspace-Exporten und portablen Moodle-Backups. Sichern Sie die Moodle-Datenbank und den Dateispeicher gemeinsam.</p><p>Die Serveradministration aktualisiert Poppler separat. Lesen Sie dazu „Sicherheit und regelmäßige Wartung“ in <code>export/README.de.md</code>.</p>';
 $string['aiquestions_settings'] = 'KI-Fragenanalyse konfigurieren';
 $string['aiquestions_settings_intro'] = 'Die Fragenanalyse wird verfügbar, sobald sie für diesen Kurs und diesen Workspace freigegeben ist.';
 $string['aiquestions_course'] = 'KI-Fragenanalyse im Kurs erlauben';
@@ -669,7 +669,7 @@ $string['adminhelp_courseoverview_help'] = 'Öffnen Sie eine PDF-Aktivität aus 
 $string['adminhelp_courseoverview_article'] = '<p>Diese Übersicht zeigt die für Sie verfügbaren PDF-Workspace-Aktivitäten des Kurses, ihre Beschreibungen und letzte Änderungen. Wählen Sie den Namen einer Aktivität, um ihre Dokumente und Diskussionen zu öffnen.</p><p>Bearbeitung und Sichtbarkeit lassen sich nur mit den entsprechenden Rechten ändern. Downloads und Annotationswerkzeuge werden für jede Aktivität gesondert eingestellt.</p>';
 $string['adminhelp_viewer'] = 'PDFs lesen und markieren';
 $string['adminhelp_viewer_help'] = 'Navigieren Sie mit dem Cursor oder wählen Sie „Pin“, „Rahmen“, „Textfeld“, „Stift“ oder „Textmarker“, soweit Rolle und Aktivität das erlauben.';
-$string['adminhelp_viewer_article'] = '<p>Wählen Sie einen Dokumentreiter und nutzen Sie Zoom und Seitensteuerung zum Lesen. „Vollbild“ vergrößert den Arbeitsbereich; Escape führt zur Seite und zum vorherigen Fokus zurück.</p><p>Zu Pins und Rahmen können Sie eine Diskussion führen. Die Werkzeuge „Textfeld“, „Stift“ und „Textmarker“ hängen von den Aktivitätseinstellungen und Ihren Rechten ab. Mit Shift zeichnen Sie eine gerade Stift- oder Markerlinie. „Letzte eigene Anmerkung rückgängig machen (bis zu 20 Schritte)“ und „Anmerkung wiederherstellen“ umfassen bis zu 20 eigene neue Zeichnungen und Textfelder in diesem Tab.</p>';
+$string['adminhelp_viewer_article'] = '<p>Wählen Sie einen Dokumentreiter und nutzen Sie Zoom und Seitensteuerung zum Lesen. „Vollbild“ vergrößert den Arbeitsbereich; Escape führt zur Seite und zum vorherigen Fokus zurück.</p><p>Zu Pins und Rahmen können Sie eine Diskussion führen. Die Werkzeuge „Textfeld“, „Stift“ und „Textmarker“ hängen von den Aktivitätseinstellungen und Ihren Rechten ab. Mit Shift zeichnen Sie eine gerade Stift- oder Markerlinie. „Letzte eigene Anmerkung rückgängig machen (bis zu 20 Schritte)“ und „Anmerkung wiederherstellen“ umfassen bis zu 20 eigene neue Zeichnungen und Textfelder in diesem Tab.</p><p>Mit Tab erhält das Seitenfeld den Fokus. Die Eingabetaste öffnet die gewählte Seite. Im Dokumentbereich lässt sich mit der Tastatur scrollen. Bei getaggten PDFs übernimmt der Viewer nach Möglichkeit Lesereihenfolge und Überschriften aus der Datei.</p><p>Warten Sie die Startansage der Windows-Sprachausgabe ab. Drücken Sie im vollständigen Viewer die Tabulatortaste, bis Sie „Dokument“ hören. Ist der Scanmodus aus, schalten Sie ihn mit Einfg + Leertaste ein. Mit H springen Sie zur nächsten Überschrift.</p>';
 $string['adminhelp_discussion'] = 'Kommentare und Zielgruppen';
 $string['adminhelp_discussion_help'] = 'Prüfen Sie vor dem Senden die Zielgruppe. Antworten behalten die Zielgruppe ihrer Markierung; persönliche Notizen sehen nur Sie.';
 $string['adminhelp_discussion_article'] = '<p>Klicken Sie auf eine Markierung, um ihre Diskussion zu lesen oder zu beantworten. Prüfen Sie vor dem Senden die gewählte Zielgruppe. Die verfügbaren Zielgruppen richten sich nach Aktivität und Rolle; Antworten behalten die Zielgruppe der Markierung.</p><p>Mit Fragenfiltern und Suche finden Sie Diskussionen. Persönliche Notizen sind nur für die verfassende Person sichtbar. Die Zielgruppe für Trainer/innen umfasst die verfassende Person und berechtigte Trainer/innen. Die Zielgruppe für ausgewählte Teilnehmer/innen ist nur für die verfassende und die empfangenden Personen sichtbar. Für ausgeblendete Kommentare gelten zusätzliche Moderationsrechte.</p>';
@@ -700,7 +700,7 @@ $string['adminhelp_recentanswers_help'] = 'Hier finden Sie Antworten anderer Per
 $string['adminhelp_recentanswers_article'] = '<p>Die Ansicht sortiert nach dem Zeitpunkt der Antwort. Öffnen Sie den Text einer Antwort, um direkt zur Diskussion im PDF zu springen. Die Glocke steuert das Abonnement der Frage.</p><p>Wenn Sie ältere Antworten suchen, wählen Sie im Statusfilter „alle“. Antworten zu anderen Fragen, denen Sie folgen, finden Sie unter „Antworten auf abonnierte Fragen“.</p>';
 $string['adminhelp_activitysettings'] = 'Diese Aktivität einrichten';
 $string['adminhelp_activitysettings_help'] = 'Wählen Sie Dokumente, Zielgruppen, Werkzeuge und Downloads. Zum Entfernen von PDFs mit Markierungen sind zusätzliche Berechtigungen und die Bestätigung der Warnung erforderlich. Vorhandene PDFs können nicht ersetzt werden.';
-$string['adminhelp_activitysettings_article'] = '<p>Fügen Sie PDFs hinzu und speichern Sie die Aktivität, bevor Sie Auswahl und Reihenfolge für Arbeitsbereichsexporte ändern. Die Zeilensteuerung legt die Exportreihenfolge fest; Dokumentreiter behalten ihre eigene Reihenfolge.</p><p>Über die Checkbox links am Dokument markieren Sie PDFs zum Entfernen. Bei PDFs mit Markierungen können Website-Administrator/innen und Rollen mit dem Recht „PDFs mit Markierungen und Diskussionen entfernen“ die Warnung bestätigen. Beim Speichern werden diese PDFs samt Markierungen und Diskussionen gelöscht. Mindestens ein PDF muss im Workspace bleiben.</p><p>Erlaubte Zielgruppen und die Standardzielgruppe gelten für neue Markierungen. Sie ändern bestehende Diskussionen nicht. Aktivieren Sie die benötigten Werkzeuge und Downloadvarianten für Teilnehmer/innen; zusätzlich gelten die jeweiligen Rechte.</p>';
+$string['adminhelp_activitysettings_article'] = '<p>Unter "Dateien" laden Sie PDFs hoch und verwalten sie. Unter "Barrierefreiheit" starten Sie Prüfungen und sehen die Ergebnisse. Diese Seiten speichern unabhängig von den Aktivitätseinstellungen.</p><p>Erlaubte Sichtbarkeiten und ihre Vorgaben gelten für neue Markierungen. Bestehende Gespräche bleiben erhalten. Die Kursadministration verwaltet hier Aktivitätszugang, Zuständigkeiten sowie Gesprächs- und Download-Einstellungen.</p>';
 $string['overviewfilterstatus'] = 'Statusfilter';
 $string['overviewfilterstatus_help'] = 'Wählen Sie den Status oder die Abonnementansicht für diesen Reiter und klicken Sie auf „Anzeigen“.';
 $string['overviewfilterdocument'] = 'Dokumentfilter';
@@ -709,7 +709,7 @@ $string['overviewfiltersize'] = 'Einträge pro Seite';
 $string['overviewfiltersize_help'] = 'Wählen Sie die Anzahl der Ergebnisse pro Seite und klicken Sie auf „Anzeigen“.';
 $string['audiencedefault_student_help'] = 'Wählen Sie eine erlaubte Standardzielgruppe für neue Markierungen von Teilnehmer/innen. Bestehende Markierungen und Antworten behalten ihre Zielgruppe.';
 $string['audiencedefault_staff_help'] = 'Wählen Sie eine erlaubte Standardzielgruppe für neue Markierungen von Trainer/innen. Bestehende Markierungen und Antworten behalten ihre Zielgruppe.';
-$string['restrictedchecksettings'] = 'Aktivitätseinstellungen prüfen';
+$string['restrictedchecksettings'] = 'Dateien verwalten';
 $string['restrictedkeeplastready'] = 'Lassen Sie ein verfügbares Dokument bestehen, bis das neue geschützte PDF bereitsteht.';
 $string['restrictedoutputlimit'] = 'Die Seitenbilder sind zusammen größer als 256 MiB. Verwenden Sie ein kürzeres PDF oder verkleinern Sie die eingebetteten Bilder.';
 $string['restrictedprocessing'] = 'Moodle bereitet die Seiten eines geschützten PDFs auf. Laden Sie diese Seite neu, sobald das Dokument bereitsteht.';
@@ -768,7 +768,7 @@ $string['adminhelp_lecturers'] = 'Zuständigkeiten und Dokumentzugriff';
 
 $string['adminhelp_lecturers_help'] = 'Beschränken Sie den Zugriff mit oder ohne Zuweisung zuständiger Personen. Wählen Sie „Kein Zugriff“ oder „Nur Dokumente“ für nicht zugewiesene Personen.';
 
-$string['adminhelp_lecturers_article'] = '<p>Die zulässigen Kursrollen sind: {$a}. Die Feldlabels verwenden die Rollenbezeichnungen dieses Kurses. Aktivieren Sie „Zugriff nach Zuständigkeit beschränken“. Die Zuweisung zuständiger Personen ist optional. Bei leerer Auswahl schließt „Kein Zugriff“ alle Personen mit den beschränkten Kursrollen aus; „Nur Dokumente“ erlaubt allen Personen mit diesen Rollen die Dokumentansicht ohne Unterhaltungen. Alle zugewiesenen Personen können die Dokumente pflegen und erlaubte Unterhaltungen lesen. Persönliche private Notizen bleiben ausschließlich für die verfassende Person sichtbar.</p><p>Wählen Sie für weitere Personen mit diesen Rollen „Kein Zugriff“ oder „Nur Dokumente“. Der reine Dokumentzugriff umfasst keine Markierungen, Fragen, Kommentare, Gesprächsanhänge oder Exporte mit Unterhaltungen. Der Teilnehmerzugriff folgt den bestehenden Workspace-Regeln. Rollen mit dem Recht zur Verwaltung der Zuordnungen sind von diesen Beschränkungen ausgenommen.</p><p>Zugewiesene Personen öffnen im Workspace „Dokumente verwalten“. PDFs mit Markierungen können dort weder ersetzt noch entfernt werden. Fügen Sie für eine überarbeitete Ausgabe ein neues Dokument hinzu. Zuständigkeiten und Workspace-Einstellungen kann ausschließlich die Kursverwaltung ändern.</p>';
+$string['adminhelp_lecturers_article'] = '<p>Die zulässigen Kursrollen sind: {$a}. Die Feldlabels verwenden die Rollenbezeichnungen dieses Kurses. Aktivieren Sie „Zugriff nach Zuständigkeit beschränken“. Die Zuweisung zuständiger Personen ist optional. Bei leerer Auswahl schließt „Kein Zugriff“ alle Personen mit den beschränkten Kursrollen aus; „Nur Dokumente“ erlaubt allen Personen mit diesen Rollen die Dokumentansicht ohne Unterhaltungen. Alle zugewiesenen Personen können die Dokumente pflegen und erlaubte Unterhaltungen lesen. Persönliche private Notizen bleiben ausschließlich für die verfassende Person sichtbar.</p><p>Wählen Sie für weitere Personen mit diesen Rollen „Kein Zugriff“ oder „Nur Dokumente“. Der reine Dokumentzugriff umfasst keine Markierungen, Fragen, Kommentare, Gesprächsanhänge oder Exporte mit Unterhaltungen. Der Teilnehmerzugriff folgt den bestehenden Workspace-Regeln. Rollen mit dem Recht zur Verwaltung der Zuordnungen sind von diesen Beschränkungen ausgenommen.</p><p>Zugewiesene Personen öffnen im Workspace "Dateien". PDFs mit Markierungen können dort weder ersetzt noch entfernt werden. Fügen Sie für eine überarbeitete Ausgabe ein neues Dokument hinzu. Zuständigkeiten und Workspace-Einstellungen kann ausschließlich die Kursverwaltung ändern.</p>';
 
 $string['documenttitle_help'] = 'Wählen Sie die angezeigte Bezeichnung dieses Dokuments. Der ursprüngliche Dateiname bleibt erhalten.';
 
@@ -794,18 +794,18 @@ $string['adminhelp_documentnavigation_article'] = '<p>Die Dokumentreiter folgen 
 
 $string['adminhelp_documentmanagement'] = 'Workspace-Dokumente verwalten';
 
-$string['adminhelp_documentmanagement_help'] = 'Fügen Sie PDFs hinzu, legen Sie ihre Reihenfolge fest und wählen Sie Dokumente für gemeinsame Downloads aus. Geschützte PDFs und PDFs mit Markierungen bleiben hier gesperrt.';
+$string['adminhelp_documentmanagement_help'] = 'Laden Sie unter "Dateien" PDFs hoch und verwalten Sie sie dort. Prüfungen und Hinweise finden Sie unter "Barrierefreiheit". Dateiänderungen werden unabhängig von den Aktivitätseinstellungen gespeichert.';
 
-$string['adminhelp_documentmanagement_article'] = '<p>Fügen Sie normale PDFs hinzu oder übernehmen Sie verfügbare PDFs aus diesem Kurs. Mit den Pfeilen oder per Ziehen legen Sie die Reihenfolge im Workspace und in gemeinsamen Downloads fest. Die Download-Checkbox wählt Dokumente für gemeinsame Downloads aus; abgewählte PDFs bleiben im Workspace sichtbar. Neue Uploads stehen am Ende und sind zunächst nicht für gemeinsame Downloads ausgewählt.</p><p>Anzeigenamen ändern Sie direkt an den Dokument-Tabs. Anzeigenamen und Reihenfolge lassen sich auch bei geschützten PDFs ändern, ohne deren Schutz zu verändern. Geschützte PDFs und PDFs mit Markierungen oder Gesprächen können auf dieser Seite weder entfernt noch ersetzt werden. Wenden Sie sich für einen Austausch an die Kursverwaltung. Download-Freigaben, Kommunikationseinstellungen und Zuständigkeiten bleiben bei der Kursverwaltung.</p>';
+$string['adminhelp_documentmanagement_article'] = '<p>Unter "Dateien" laden Sie PDFs hoch, übernehmen erlaubte Kursdateien und bearbeiten Anzeigenamen. Die Aktionen am rechten Zeilenende verschieben oder entfernen ein PDF. Der Mülleimer entfernt es aus der Entwurfsliste; "Entfernen zurücknehmen" stellt es wieder her. Mit "Dateien speichern" übernehmen Sie die sichtbare Reihenfolge, die Download-Auswahl und das Entfernen. Bis dahin bleiben die gespeicherten PDFs unverändert.</p><p>Die Download-Checkbox wählt PDFs für gemeinsame Downloads aus; andere PDFs bleiben im Workspace sichtbar. Zugewiesene Dozenten können geschützte PDFs und PDFs mit Markierungen oder Gesprächen nicht entfernen. Die Kursadministration benötigt das jeweilige Recht zur Schutzverwaltung oder zum Löschen markierter PDFs und muss das Entfernen von Gesprächen bestätigen. Bestehender Schutz und Downloadrechte bleiben wirksam.</p><p>Nach dem Upload zeigt ein Statusdialog den Stand der Hintergrundprüfung. Sie können ihn schließen und weiterarbeiten. Unter "Barrierefreiheit" sichten Sie die Hinweise und starten Prüfungen für bestehende PDFs. Die Badge zeigt PDFs mit Hinweisen, vorgemerkte Prüfungen oder ungeprüfte PDFs.</p>';
 
 // Separate current document-management wording from legacy plugin versions.
 $string['documentorder'] = 'Dokumentreihenfolge';
 $string['movedocument'] = 'PDF in der Dokumentreihenfolge verschieben';
 $string['documentorder_help'] = 'Die Reihenfolge gilt für die PDF-Tabs und beide gemeinsamen Downloads. Die Download-Auswahl blendet keine PDFs im Workspace aus. Neue PDFs stehen am Ende und sind zunächst nicht für gemeinsame Downloads ausgewählt. Speichern Sie neue Uploads zuerst, um sie hier auszuwählen.';
-$string['adminhelp_documentsettings_article'] = '<p>Mit den Pfeilen oder per Ziehen legen Sie die Dokumentreihenfolge fest. Sie gilt für die PDF-Tabs und beide gemeinsamen Downloads. Die Download-Checkbox wählt PDFs für gemeinsame Downloads aus; abgewählte PDFs bleiben im Workspace sichtbar. Speichern Sie neue Uploads, bevor Sie sie hier auswählen.</p><p>Über die Checkbox links am Dokument markieren Sie PDFs zum Entfernen. Bei PDFs mit Markierungen können Website-Administrator/innen und Rollen mit dem Recht „PDFs mit Markierungen und Diskussionen entfernen“ die Warnung bestätigen. Beim Speichern werden diese PDFs samt Markierungen und Diskussionen gelöscht. Mindestens ein PDF muss im Workspace bleiben.</p><p>Erlaubte Zielgruppen und die Standardzielgruppe gelten für neue Markierungen. Sie ändern bestehende Diskussionen nicht. Aktivieren Sie die benötigten Werkzeuge und Downloadvarianten für Teilnehmer/innen; zusätzlich gelten die jeweiligen Rechte.</p>';
-$string['lecturerdocumentmanagement_help'] = 'Verwalten Sie hier die PDFs und ihre Reihenfolge. Anzeigenamen ändern Sie direkt an den Dokument-Tabs. Wenden Sie sich zum Ersetzen oder Entfernen geschützter PDFs oder von PDFs mit Markierungen oder Gesprächen an die Kursverwaltung.';
-$string['documentmanagement_protectedlocked'] = 'Geschützte PDFs können nur über die Aktivitätsverwaltung mit der erforderlichen Berechtigung hinzugefügt oder entfernt werden.';
-$string['documentprotectedlocked'] = 'Geschützte PDFs können nur über die Aktivitätsverwaltung mit der erforderlichen Berechtigung hinzugefügt oder entfernt werden.';
+$string['adminhelp_documentsettings_article'] = '<p>Unter "Dateien" laden Sie PDFs hoch und verwalten sie. Unter "Barrierefreiheit" starten Sie Prüfungen und sehen die Ergebnisse. Diese Seiten speichern unabhängig von den Aktivitätseinstellungen.</p><p>Erlaubte Sichtbarkeiten und ihre Vorgaben gelten für neue Markierungen. Bestehende Gespräche bleiben erhalten. Die Kursadministration verwaltet hier Aktivitätszugang, Zuständigkeiten sowie Gesprächs- und Download-Einstellungen.</p>';
+$string['lecturerdocumentmanagement_help'] = 'Fügen Sie unter "Dateien" normale PDFs hinzu und verwalten Sie Namen, Reihenfolge und Download-Auswahl. Geschützte PDFs und PDFs mit Markierungen oder Gesprächen darf nur die Kursadministration mit dem jeweiligen Recht entfernen. Prüfungen und Ergebnisse finden Sie unter "Barrierefreiheit".';
+$string['documentmanagement_protectedlocked'] = 'Das Hinzufügen oder Entfernen geschützter PDFs erfordert Kursadministration und das Recht zur Schutzverwaltung.';
+$string['documentprotectedlocked'] = 'Das Hinzufügen oder Entfernen geschützter PDFs erfordert Kursadministration und das Recht zur Schutzverwaltung.';
 
 $string['adminhelp_documentdownloads_article'] = '<p>Das Downloadmenü bietet Originaldokument, Kommentare und kombinierte Varianten an, soweit Einstellungen und Rechte das erlauben. Exporte enthalten nur Markierungen und Kommentare, die Sie sehen dürfen. Bereits in den Original-PDFs vorhandene Inhalte bleiben erhalten.</p><p>Workspace-Downloads verwenden die ausgewählten Dokumente. Die gespeicherte Dokumentreihenfolge gilt für die PDF-Tabs und beide gemeinsamen Downloads; abgewählte PDFs bleiben im Workspace sichtbar. Kombinierte Exporte brauchen die eingerichteten lokalen Python-Werkzeuge; Formeln verwenden den lokalen Moodle-TeX-Renderer.</p>';
 
@@ -822,3 +822,113 @@ $string['pdfpassword_retry'] = 'Erneut versuchen';
 $string['adminhelp_pdfpassword'] = 'PDF mit Passwort öffnen';
 $string['adminhelp_pdfpassword_help'] = 'Zum Öffnen eines verschlüsselten PDFs das PDF-Passwort eingeben. Workspace-Zugriff und Dateischutz bleiben unverändert.';
 $string['adminhelp_pdfpassword_article'] = '<p>Wenn ein PDF ein Öffnungspasswort verlangt, geben Sie es ein und wählen Sie "PDF öffnen". "Abbrechen" lässt die Datei geschlossen. "Erneut versuchen" öffnet die Abfrage nochmals. Ein falsches Passwort kann erneut eingegeben werden.</p><p>PDF Workspace speichert das Passwort nicht und sendet es nicht an den Moodle-Server. Das Original-PDF bleibt verschlüsselt, und die Workspace-Rechte gelten weiterhin. Das im Viewer eingegebene Passwort steht für kombinierte Downloads oder die Umwandlung in geschützte Seitenbilder auf dem Server nicht zur Verfügung.</p>';
+$string['pdfstandard'] = 'Standard';
+$string['pdfprotected'] = 'Geschützt';
+$string['pdfprotectedreading'] = 'Geschützt mit Lesefassung';
+$string['pdfreading'] = 'Lesefassung';
+$string['pdfreadingwarning'] = 'Wer das PDF ansehen darf, kann den Text der Lesefassung kopieren. Dazu kann auch Text gehören, der auf der Seite kaum sichtbar ist. Für den Originaldownload bleibt eine eigene Berechtigung nötig.';
+$string['pdfreadingnotice'] = 'Moodle hat den Text aus den Tags dieser PDF-Seite erstellt. Prüfen Sie Reihenfolge und Wortlaut anhand des Seitenbilds.';
+$string['pdfreadingmissing'] = 'Die Lesefassung ist nicht verfügbar. Versuchen Sie es nach der Verarbeitung erneut oder fragen Sie das Kursteam nach einer zugänglichen Fassung.';
+$string['autocheckpdf'] = 'PDFs automatisch prüfen';
+$string['autocheckpdf_desc'] = 'Moodle prüft hochgeladene und aus dem Kurs übernommene PDFs im Hintergrund mit der Python-Umgebung für PDF-Exporte. Die Ergebnisse stehen unter "Barrierefreiheit".';
+$string['allowpdfreading'] = 'Lesefassungen geschützter PDFs erlauben';
+$string['allowpdfreading_desc'] = 'Wer den Schutz verwaltet, kann für neue Uploads eine kopierbare Lesefassung auswählen. Wenn Sie diese Einstellung ausschalten, blendet Moodle alle Lesefassungen aus.';
+$string['pdfchecktask'] = 'PDF prüfen und freigegebene Lesefassung erstellen';
+$string['pdfcheck_complete'] = 'Keine Auffälligkeiten in den automatischen Prüfungen';
+$string['pdfcheck_review'] = 'Quell-PDF prüfen';
+$string['pdfcheck_queued'] = 'PDF-Prüfung vorgemerkt';
+$string['pdfcheck_disabled'] = 'Automatische PDF-Prüfung ausgeschaltet';
+$string['pdfcheck_unchecked'] = 'PDF noch nicht geprüft.';
+$string['pdfcheck_failed'] = 'PDF-Prüfung fehlgeschlagen';
+$string['pdfcheck_partial'] = 'PDF nur teilweise geprüft';
+$string['pdfcheck_unavailable'] = 'PDF-Prüfung nicht verfügbar. Die Administration muss Python und pypdf prüfen.';
+$string['pdfcheck_locked'] = 'Öffnungspasswort erforderlich. Moodle konnte dieses PDF nicht prüfen.';
+$string['pdfcheck_oversize'] = 'Dieses PDF überschreitet die Prüfgrenze von 64 MiB.';
+$string['pdfmissingtitle'] = 'In den PDF-Metadaten fehlt der Dokumenttitel.';
+$string['pdfmissinglanguage'] = 'Die Dokumentsprache fehlt.';
+$string['pdfmissingstructure'] = 'Keine Dokumentstruktur gefunden.';
+$string['pdfmissingmarked'] = 'Das PDF ist nicht als getaggt gekennzeichnet.';
+$string['pdfempty'] = 'Auf folgenden Seiten wurde kein Text erkannt – {$a}';
+$string['pdfcheckedpages'] = 'Geprüfte Seiten – {$a->checked} von {$a->pages}';
+$string['pdfchecklimit'] = 'Die Prüfung kann Barrierefreiheit nicht bestätigen. Prüfen Sie die Quelldatei und die Lesereihenfolge selbst.';
+$string['adminhelp_pdfchecks'] = 'PDF-Prüfung und Lesefassungen';
+$string['adminhelp_pdfchecks_help'] = 'Starten Sie unter "Barrierefreiheit" Prüfungen und sichten Sie die Hinweise je PDF. Hintergrundprüfungen benötigen Cron und die konfigurierte Python-Umgebung. Die Befunde bestätigen keine Barrierefreiheit.';
+$string['adminhelp_pdfchecks_article'] = '<p>Verwenden Sie unter "Barrierefreiheit" die Aktionen "Ungeprüfte PDFs prüfen" oder "Jetzt prüfen". Ein Speichern der Aktivitätseinstellungen ist nicht erforderlich. Der Status wird bei geöffneter Seite bis zu zehn Minuten aktualisiert. Laden Sie die Seite danach oder bei einem Aktualisierungsfehler erneut. Eine vorgemerkte Prüfung wartet auf die Hintergrundverarbeitung und ist noch kein Ergebnis. Die Badge zählt PDFs mit Hinweisen; unvollständige Prüfungen und ungeprüfte PDFs bleiben getrennt erkennbar.</p><p>Zu jedem Hinweis erhalten Sie einen Vorschlag für die Korrektur der Quelle. Prüfen Sie je nach Dokument Titel, Sprache, Tags, Lesereihenfolge, Bildbeschreibungen und gescannte Seiten. Die automatische Prüfung umfasst höchstens 500 Seiten und 64 MiB je PDF. Absichtlich leere Seiten können einen Texthinweis auslösen. Auch eine abgeschlossene Prüfung ohne Hinweise erfordert eine manuelle Kontrolle.</p><p>Die Prüfung ersetzt die Quelle nicht. Wenden Sie sich vor dem Ersetzen eines PDFs mit Markierungen oder Gesprächen an die Kursadministration. Geschützte Lesefassungen benötigen weiterhin eine gesonderte globale Erlaubnis und eine ausdrückliche Freigabe für den jeweiligen Upload; diese Seite erteilt keine davon.</p><p>Die Hinweise sind nach Typ gegliedert und nach empfohlener Prüfpriorität sortiert. Fehlende Struktur und Seiten ohne erkannten Text stehen zuerst, danach folgen Sprache und Tag-Kennzeichnung, anschließend der Dokumenttitel. Farben, Typ-Icons und Textlabels kennzeichnen die Gruppen. Die Prioritäten dienen als Orientierung für die Bearbeitung. Sie bewerten weder die gesamte Barrierefreiheit des Dokuments noch die tatsächlichen Auswirkungen möglicher Barrieren. Prüfen Sie scheinbar leere Seiten und die Quelle, bevor Sie über Korrekturen entscheiden.</p>';
+
+// Independent file management and accessible PDF review.
+$string['filestab'] = 'Dateien';
+$string['accessibilitytab'] = 'Barrierefreiheit';
+$string['filesaftercreate'] = 'Speichern Sie die Aktivität. Fügen Sie anschließend im Tab "Dateien" PDFs hinzu.';
+$string['filesempty'] = 'In diesem Workspace stehen noch keine fertigen PDFs bereit. Im Tab "Dateien" können Sie PDFs hinzufügen oder den Stand ihrer Aufbereitung prüfen.';
+$string['savedocuments'] = 'Dateien speichern';
+$string['documentssaved'] = 'Dateien gespeichert.';
+$string['pdfuploadsaved'] = 'PDFs gespeichert';
+$string['administrativedocumentmanagement'] = 'Fügen Sie hier PDFs hinzu und verwalten Sie ihre Namen, Reihenfolge und Download-Auswahl. Das Entfernen wird mit "Dateien speichern" wirksam. Prüfungen und Ergebnisse finden Sie unter "Barrierefreiheit".';
+$string['pdfuploadreceipt'] = 'Die PDFs sind gespeichert. Hier sehen Sie den aktuellen Prüfstatus. Sie können weiterarbeiten und die Ergebnisse später unter "Barrierefreiheit" ansehen.';
+$string['pdfviewresults'] = 'Prüfergebnisse ansehen';
+$string['pdfrefreshfailed'] = 'Der Status konnte nicht aktualisiert werden. Laden Sie die Seite erneut, um es noch einmal zu versuchen.';
+$string['pdfchecknow'] = 'Jetzt prüfen';
+$string['pdfcheckagain'] = 'Erneut prüfen';
+$string['pdfcheckunchecked'] = 'Ungeprüfte PDFs prüfen';
+$string['pdfcheckrequested'] = 'PDF-Prüfung vorgemerkt. Die Verarbeitung läuft im Hintergrund; der Status auf dieser Seite wird aktualisiert.';
+$string['pdfchecknotrequested'] = 'Es wurde keine Prüfung vorgemerkt. Das PDF ist möglicherweise bereits vorgemerkt oder wurde geändert, oder die Prüfung ist nicht verfügbar. Beachten Sie den aktuellen Status unten.';
+$string['pdfcount_issues'] = '{$a} PDFs mit Hinweisen';
+$string['pdfcount_unchecked'] = '{$a} ungeprüft';
+$string['pdfcount_queued'] = '{$a} Prüfungen vorgemerkt';
+$string['pdfcount_attention'] = '{$a} PDFs benötigen Aufmerksamkeit';
+$string['pdfcount_preparing'] = '{$a} PDFs werden aufbereitet';
+$string['pdfchecksfinished'] = 'Die automatischen Prüfungen sind abgeschlossen. Quelldatei und Lesereihenfolge müssen weiterhin manuell geprüft werden.';
+$string['pdfchecksnone'] = 'Noch keine PDFs zur Prüfung bereit.';
+$string['pdfcheckintro'] = 'Sichten Sie die technischen Hinweise je PDF und korrigieren Sie bei Bedarf die Quelldatei. Eine abgeschlossene Prüfung bestätigt keine Barrierefreiheit. Bestehende PDFs können Sie hier prüfen, ohne die Aktivitätseinstellungen zu speichern.';
+$string['pdfremedy_title'] = 'Tragen Sie in der Quellanwendung oder den PDF-Eigenschaften einen aussagekräftigen Dokumenttitel ein und exportieren Sie das PDF erneut. Das Umbenennen eines Workspace-Tabs ändert die PDF-Metadaten nicht.';
+$string['pdfremedy_language'] = 'Legen Sie die Dokumentsprache in der Quellanwendung fest und übernehmen Sie sie beim PDF-Export. Kennzeichnen Sie gegebenenfalls Sprachwechsel im Dokument.';
+$string['pdfremedy_structure'] = 'Verwenden Sie in der Quelle semantische Überschriften, Listen und Tabellen und exportieren Sie ein getaggtes PDF. Prüfen Sie Tag-Struktur und Lesereihenfolge manuell.';
+$string['pdfremedy_marked'] = 'Aktivieren Sie beim Export die Dokumentstruktur-Tags. Prüfen Sie die Tags und die Lesereihenfolge; die Kennzeichnung als getaggt allein bestätigt keine Barrierefreiheit.';
+$string['pdfremedy_empty'] = 'Prüfen Sie die genannten Seiten. Gescannter Text benötigt möglicherweise OCR und eine manuelle Korrektur; absichtlich leere Seiten brauchen keinen Text. Prüfen Sie Bildbeschreibungen und stellen Sie bei Bedarf eine zugängliche Alternative bereit.';
+$string['uploadtoolarge'] = 'Ein PDF überschreitet die erlaubte Uploadgröße. Prüfen Sie die Dateigröße und die im Tab "Dateien" angezeigte Grenze.';
+$string['pdfcheckfilter'] = 'PDFs anzeigen';
+$string['pdffilter_all'] = 'Alle PDFs';
+$string['pdffilter_issues'] = 'Mit Hinweisen';
+$string['pdffilter_unchecked'] = 'Ungeprüft';
+$string['pdffilter_queued'] = 'Vorgemerkt';
+$string['pdffilter_attention'] = 'Unvollständige Prüfungen';
+$string['pdffilter_checked'] = 'Abgeschlossen ohne automatische Hinweise';
+$string['pdfchecknewdocuments'] = 'Weitere PDFs stehen bereit. Laden Sie diese Seite erneut, um ihre Ergebnisse anzuzeigen.';
+
+$string['fileremove'] = 'Entfernen';
+
+$string['fileremoveundo'] = 'Entfernen zurücknehmen';
+
+$string['pdfcount_issues_single'] = '1 PDF mit Hinweisen';
+$string['pdfcount_unchecked_single'] = '1 ungeprüft';
+$string['pdfcount_queued_single'] = '1 Prüfung vorgemerkt';
+$string['pdfcount_attention_single'] = '1 PDF benötigt Aufmerksamkeit';
+$string['pdfcount_preparing_single'] = '1 PDF wird aufbereitet';
+
+$string['fileactions'] = 'Aktionen';
+
+$string['filedraftpending'] = 'Diese PDFs sind aus der Entwurfsliste entfernt. Gelöscht werden sie mit "Dateien speichern". Bis dahin lässt sich das Entfernen zurücknehmen.';
+
+$string['pdfreviewintro'] = 'Sichten Sie die Hinweise und prüfen Sie bei Bedarf die Quelldatei. Bestehende PDFs können Sie hier prüfen, ohne die Aktivitätseinstellungen zu speichern.';
+
+$string['pdfreviewlimits'] = 'Einordnung der Prüfergebnisse';
+
+$string['pdfreviewlimitsbody'] = 'Die automatische Prüfung liefert technische Hinweise, bestätigt aber keine Barrierefreiheit. Die Prüfpriorität schlägt eine Reihenfolge für die Bearbeitung vor. Sie ersetzt keine vollständige Prüfung des Dokuments. Prüfen Sie Quelldatei und Lesereihenfolge auch bei PDFs ohne automatische Hinweise.';
+
+$string['pdffinding_structure'] = 'Dokumentstruktur';
+
+$string['pdffinding_empty'] = 'Texterkennung';
+
+$string['pdffinding_language'] = 'Dokumentsprache';
+
+$string['pdffinding_marked'] = 'Tag-Kennzeichnung';
+
+$string['pdffinding_title'] = 'Dokumenttitel';
+
+$string['pdfpriority_high'] = 'Hohe Prüfpriorität';
+
+$string['pdfpriority_medium'] = 'Mittlere Prüfpriorität';
+
+$string['pdfpriority_low'] = 'Niedrigere Prüfpriorität';
+
+$string['pdfrecommendedstep'] = 'Empfohlener nächster Schritt';

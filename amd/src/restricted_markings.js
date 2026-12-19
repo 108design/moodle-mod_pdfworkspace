@@ -7,6 +7,9 @@
  */
 import {call} from 'core/ajax';
 import Autocomplete from 'core/form-autocomplete';
+import {init as initAutocompleteGuard} from './autocomplete_guard';
+
+initAutocompleteGuard();
 import Notification from 'core/notification';
 
 const EXTENT = 10000;

@@ -250,3 +250,41 @@
 .path-mod-pdfworkspace #id_existingdocuments input:disabled + label .pdfworkspace-document-remove-icon {
     color: #aaa6b2;
 }
+
+/* File management uses named actions. Keep the saved-file order controls native. */
+#id_existingdocuments .pdfworkspace-document-row [hidden] { display: none !important; }
+#id_existingdocuments .pdfworkspace-document-columns,
+#id_existingdocuments .pdfworkspace-document-row {
+    grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr) minmax(5rem, 8rem) minmax(5rem, 8rem);
+    max-width: none;
+}
+@media (max-width: 767px) {
+    #id_existingdocuments .pdfworkspace-document-columns { display: none !important; }
+    #id_existingdocuments .pdfworkspace-document-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1rem;
+        padding-block: 1rem;
+        border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+    }
+    #id_existingdocuments .pdfworkspace-document-info { grid-column: 1 / -1; grid-row: 1; }
+}
+
+/* Draft file actions share the right-hand action group. */
+#id_existingdocuments .pdfworkspace-document-row,
+#id_existingdocuments .pdfworkspace-document-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem) 7rem;
+}
+#id_existingdocuments .pdfworkspace-document-setting[hidden],
+#id_existingdocuments [data-pdfworkspace-removals][hidden] { display: none !important; }
+@media (max-width: 767px) {
+    #id_existingdocuments .pdfworkspace-document-row { grid-template-columns: minmax(0, 1fr) auto; }
+    #id_existingdocuments .pdfworkspace-order-controls { justify-self: end; }
+}
+
+/* Use identical column widths and alignment for headers and document controls. */
+@media (min-width: 768px) {
+    #id_existingdocuments .pdfworkspace-document-columns > :nth-child(2) { text-align: center; }
+    #id_existingdocuments .pdfworkspace-document-row > :nth-child(2) { justify-self: center; }
+    #id_existingdocuments .pdfworkspace-document-columns > :last-child { text-align: end; }
+    #id_existingdocuments .pdfworkspace-order-controls { justify-self: end; }
+}

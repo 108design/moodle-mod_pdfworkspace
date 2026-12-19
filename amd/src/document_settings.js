@@ -56,33 +56,33 @@ const confirmRemoval = async(checkbox, token, settings) => {
         } finally {
             checkbox.disabled = false;
             if (checkbox.checked) {
-                checkbox.focus();
+                document.querySelector('[data-pdfworkspace-undo="' + checkbox.name.replace('removedocument_', '') + '"]')?.focus();
             }
         }
-    }, null, {triggerElement: checkbox});
+    }, null, {triggerElement: checkbox.closest('.pdfworkspace-document-setting')?.querySelector('[data-file-remove]') || checkbox});
 };
 
 /**
- * Enable the batch checkbox when the existing upload field contains new files.
+ * Enable the batch selection when the existing upload field contains new files.
  */
 export function initProtectedUploads() {
     const row = document.querySelector('[data-pdfworkspace-protected-uploads]');
-    const checkbox = row?.querySelector('input[type="checkbox"]');
+    const mode = row?.querySelector('select');
     const field = document.getElementById('fitem_id_files');
     const selection = row?.closest('form')?.elements.namedItem('protecteduploads');
     const picker = field?.querySelector('.filemanager');
-    if (!checkbox || !selection || !picker) {
+    if (!mode || !selection || !picker) {
         return;
     }
-    checkbox.checked = selection.value === '1';
+    mode.value = selection.value;
     if (row.dataset.pdfworkspaceProtectedUploads !== '1') {
         return;
     }
-    checkbox.addEventListener('change', () => {
-        selection.value = checkbox.checked ? '1' : '';
+    mode.addEventListener('change', () => {
+        selection.value = mode.value;
     });
     const update = () => {
-        checkbox.disabled = picker.classList.contains('fm-updating')
+        mode.disabled = picker.classList.contains('fm-updating')
             || !picker.querySelector('.fp-content .fp-file .fp-filename');
     };
     const observer = new MutationObserver(update);
@@ -97,12 +97,14 @@ export function initProtectedUploads() {
  * @param {HTMLInputElement} remove
  * @param {?HTMLInputElement} include
  * @param {object} settings
+ * @param {Function} onChange Update the draft list and its removal notice.
  */
-function initRemoval(row, remove, include, settings) {
+function initRemoval(row, remove, include, settings, onChange) {
     const token = remove.dataset.documentRemovalId
         ? remove.form.elements.namedItem('confirmremovedocument_' + remove.dataset.documentRemovalId) : null;
     const update = () => {
         row.classList.toggle('pdfworkspace-document-removing', remove.checked);
+        row.hidden = remove.checked;
         if (include) {
             include.disabled = remove.checked;
         }
@@ -116,6 +118,7 @@ function initRemoval(row, remove, include, settings) {
             confirmRemoval(remove, token, settings).catch(exception);
         }
         update();
+        onChange(row, remove.checked);
     });
     if (token && !token.value) {
         remove.checked = false;
@@ -130,7 +133,39 @@ export function init(settings) {
         const region = document.getElementById('id_existingdocuments');
         const labels = region?.querySelector('.pdfworkspace-order-labels');
         if (!region || !labels) { return; }
-        const rows = () => Array.from(region.querySelectorAll('.pdfworkspace-document-setting'));
+        const allRows = () => Array.from(region.querySelectorAll('.pdfworkspace-document-setting'));
+        const rows = () => allRows().filter(row => !row.hidden);
+        const pending = region.querySelector('[data-pdfworkspace-removals]');
+        const pendingList = pending?.querySelector('[data-pdfworkspace-removal-list]');
+        const updatePending = () => {
+            if (!pending || !pendingList) { return; }
+            pendingList.replaceChildren();
+            const removed = allRows().filter(row => row.querySelector('input[type="checkbox"][name^="removedocument_"]').checked);
+            pending.hidden = !removed.length;
+            for (const row of removed) {
+                const remove = row.querySelector('input[type="checkbox"][name^="removedocument_"]');
+                const item = document.createElement('li');
+                item.className = 'my-1';
+                const title = row.querySelector('.pdfworkspace-document-filename').textContent.trim();
+                const undo = document.createElement('button');
+                undo.type = 'button';
+                undo.className = 'pdfworkspace-order-action ml-2 ms-2';
+                undo.dataset.pdfworkspaceUndo = remove.name.replace('removedocument_', '');
+                undo.title = settings.undo;
+                const restore = document.createElement('i');
+                restore.className = 'fa fa-undo';
+                restore.setAttribute('aria-hidden', 'true');
+                undo.append(restore);
+                undo.setAttribute('aria-label', settings.undo + ': ' + title);
+                undo.addEventListener('click', () => {
+                    remove.checked = false;
+                    remove.dispatchEvent(new Event('change', {bubbles: true}));
+                    row.querySelector('[data-file-remove]').focus();
+                });
+                item.append(document.createTextNode(title), undo);
+                pendingList.append(item);
+            }
+        };
         let dragging = null;
         function update(announce) {
             rows().forEach((row, index, all) => {
@@ -146,13 +181,15 @@ export function init(settings) {
         for (const input of region.querySelectorAll('input[name^="exportorder_"]')) {
             const row = input.closest('[data-groupname^="documentrow_"]');
             const filename = row?.querySelector('.pdfworkspace-document-filename');
-            const name = row?.querySelector('.pdfworkspace-protected-name') || filename;
+            const name = row?.querySelector('.pdfworkspace-document-info') || filename;
             const group = name?.parentElement;
             if (!row || !group) { continue; }
             row.classList.add('pdfworkspace-document-setting');
             const holder = input.closest('.fitem') === row ? input : input.closest('.fitem');
             const controls = document.createElement('span');
             controls.className = 'pdfworkspace-order-controls';
+            controls.setAttribute('role', 'group');
+            controls.setAttribute('aria-label', settings.actions + ': ' + filename.textContent.trim());
             holder.replaceWith(controls);
             input.type = 'hidden';
             controls.append(input);
@@ -217,10 +254,37 @@ export function init(settings) {
             const grid = document.createElement('div');
             grid.className = 'pdfworkspace-document-row';
             group.prepend(grid);
-            // Keep Moodle's feedback and hidden values outside the four visible columns.
+            // Keep the native fields for validation and no-JavaScript fallback.
             const checkboxCell = field => field.closest('label, .form-check') || field;
-            grid.append(checkboxCell(remove), name, include ? checkboxCell(include) : document.createElement('span'), controls);
-            initRemoval(row, remove, include, settings);
+            grid.append(name, include ? checkboxCell(include) : document.createElement('span'), controls);
+            const nativeRemoval = checkboxCell(remove);
+            nativeRemoval.hidden = true;
+            controls.append(nativeRemoval);
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'pdfworkspace-order-action text-danger';
+            removeButton.disabled = remove.disabled;
+            removeButton.title = remove.title;
+            removeButton.dataset.fileRemove = '';
+            removeButton.setAttribute('aria-label', settings.remove + ': ' + filename.textContent.trim());
+            const trash = document.createElement('i');
+            trash.className = 'fa fa-trash';
+            trash.setAttribute('aria-hidden', 'true');
+            removeButton.append(trash);
+            removeButton.addEventListener('click', () => {
+                remove.checked = true;
+                remove.dispatchEvent(new Event('change', {bubbles: true}));
+            });
+            controls.append(removeButton);
+            initRemoval(row, remove, include, settings, (changed, removed) => {
+                update(true);
+                updatePending();
+                if (removed) {
+                    const id = remove.name.replace('removedocument_', '');
+                    queueMicrotask(() => pendingList?.querySelector('[data-pdfworkspace-undo="' + id + '"]')?.focus());
+                }
+            });
         }
         if (rows().length) { update(false); }
+        updatePending();
 }

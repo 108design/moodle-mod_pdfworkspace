@@ -351,10 +351,10 @@ $string['restrictedbadge'] = 'Restricted';
 $string['restricteduploadlabel'] = 'Protection for new PDFs';
 $string['restricteduploadlabel_help'] = 'Moodle prepares page images in the background. Each PDF can have up to 500 pages, with up to 64 MiB for the original and 256 MiB for the page images. Downloading the original requires a separate permission.';
 $string['restricteduploadcheck'] = 'Protect all newly uploaded PDFs';
-$string['restricteduploadselectionchanged'] = 'The selection came from an earlier version of this form. Select protection for all new PDFs or reload the activity settings.';
+$string['restricteduploadselectionchanged'] = 'The protection options have changed. Reload "Files" before uploading.';
 $string['adminhelp_restrictedupload'] = 'Upload regular and restricted PDFs';
-$string['adminhelp_restrictedupload_help'] = 'The checkbox applies to every file in the upload field above. Upload regular and restricted PDFs separately, saving after each upload.';
-$string['adminhelp_restrictedupload_article'] = '<p>Upload the regular PDFs first and save the settings. Open the settings again, upload the restricted PDFs and select <strong>"Protect all newly uploaded PDFs"</strong>. Save again.</p><p>Moodle prepares the pages in the background. Refresh the workspace to view the documents once they are ready. The settings show pending uploads and any conversion errors. You can remove a pending or failed upload there and upload a replacement.</p><p>Previously saved PDFs keep their protection status. This option does not apply to files selected through <strong>"Select PDFs from the course"</strong>.</p>';
+$string['adminhelp_restrictedupload_help'] = 'The selection applies to all files in this upload. Save each group separately if protection differs.';
+$string['adminhelp_restrictedupload_article'] = '<p>In "Files", choose "Standard" for ordinary PDFs or "Protected" for page images. If available, "Protected with reading version" allows everyone with document access to copy extracted text. Check the source for hidden text before choosing it. Only simple tagged text can be prepared. Original downloads need separate permission.</p><p>Choose "Save files" for each batch. Existing documents and course imports keep their previous protection. Moodle prepares page images in the background. Pending and failed protected uploads appear in "Files", where course administration with the protected-document permission can remove them.</p>';
 $string['restricteddocumenttitle'] = 'Display name';
 $string['restrictedpdf'] = 'PDF file';
 $string['restrictedpdf_help'] = 'The server converts the PDF to page images in the background. A document can have up to 500 pages, a source file up to 64 MiB and page images totalling up to 256 MiB. Moodle upload limits also apply.';
@@ -374,7 +374,7 @@ $string['restrictedrenderer_desc'] = 'Absolute path to the Poppler pdftoppm exec
 $string['restrictedrenderersetup'] = 'A site administrator must configure the PDF renderer in the PDF Workspace settings first.';
 $string['adminhelp_restricteddocuments'] = 'View restricted documents';
 $string['adminhelp_restricteddocuments_help'] = 'Pages are displayed as images. The original PDF requires a separate permission.';
-$string['adminhelp_restricteddocuments_article'] = '<p>A lock identifies restricted PDFs in the document bar. Use the usual toolbar to mark a page, then select the mark to open its comments. The highlighter still works as a drawing tool. Page images have no selectable text.</p><p>Users with the separate download permission can find the original in the download menu.</p>';
+$string['adminhelp_restricteddocuments_article'] = '<p>A lock identifies restricted PDFs in the document bar. Use the usual toolbar to mark a page, then select the mark to open its comments. The highlighter still works as a drawing tool. Page images have no selectable text.</p><p>Users with the separate download permission can find the original in the download menu.</p><p>If available, open "Reading version" above the viewer to read or copy the text of the current page. The text changes as you turn the pages. If the reading version is unavailable, ask the course team for an accessible copy.</p>';
 $string['restrictedmarkframe'] = 'Frame';
 $string['restrictedmarkpin'] = 'Pin';
 $string['restrictedmarkpen'] = 'Pen';
@@ -400,7 +400,7 @@ $string['privacy:metadata:restrictedmarktext'] = 'Content of a text box.';
 $string['privacy:metadata:restrictedmarkcomments'] = 'Comments on markings on restricted pages.';
 $string['adminhelp_restrictedsetup'] = 'Set up restricted documents';
 $string['adminhelp_restrictedsetup_help'] = 'Moodle checks uploads and original downloads using separate permissions.';
-$string['adminhelp_restrictedsetup_article'] = '<p>A site administrator configures the path to Poppler’s <code>pdftoppm</code>. Users with permission upload PDFs in the activity settings and select <strong>"Protect all newly uploaded PDFs"</strong>. Copies published elsewhere keep their existing access rules.</p><p>Restricted PDFs and their comments stay out of course imports, workspace exports and portable Moodle backups. Back up the Moodle database and file storage together.</p><p>The server administrator updates Poppler separately. See “Security and routine maintenance” in <code>export/README.md</code>.</p>';
+$string['adminhelp_restrictedsetup_article'] = '<p>A site administrator configures the path to Poppler’s <code>pdftoppm</code>. Users with permission upload PDFs under "Files" and select <strong>"Protected"</strong>. Copies published elsewhere keep their existing access rules.</p><p>Restricted PDFs and their comments stay out of course imports, workspace exports and portable Moodle backups. Back up the Moodle database and file storage together.</p><p>The server administrator updates Poppler separately. See “Security and routine maintenance” in <code>export/README.md</code>.</p>';
 $string['aiquestions_settings'] = 'Configure AI question analysis';
 $string['aiquestions_settings_intro'] = 'Question analysis becomes available once it is enabled for both this course and this workspace.';
 $string['aiquestions_course'] = 'Allow AI question analysis in this course';
@@ -696,7 +696,7 @@ $string['adminhelp_courseoverview_help'] = 'Open a PDF activity from this list. 
 $string['adminhelp_courseoverview_article'] = '<p>This overview lists the PDF Workspace activities available to you in this course, together with their descriptions and recent changes. Select an activity name to open its documents and discussions.</p><p>Editing and visibility controls appear only where your role allows them. Document downloads and annotation tools are configured separately for each activity.</p>';
 $string['adminhelp_viewer'] = 'Reading and marking PDFs';
 $string['adminhelp_viewer_help'] = 'Use the cursor to navigate, or choose "Pin", "Frame", "Text box", "Pen" or "Highlighter" where your role and the activity allow it.';
-$string['adminhelp_viewer_article'] = '<p>Select a document tab, then use zoom and page controls to read the PDF. "Fullscreen" enlarges the workspace; Escape returns to the page and its previous focus.</p><p>Pins and rectangles can have a discussion. The "Text box", "Pen" and "Highlighter" tools depend on the activity settings and your permissions. Hold Shift for a straight pen or marker line. "Undo last own marking (up to 20 steps)" and "Redo marking" cover up to 20 of your own recent drawings and textboxes in this tab.</p>';
+$string['adminhelp_viewer_article'] = '<p>Select a document tab, then use zoom and page controls to read the PDF. "Fullscreen" enlarges the workspace; Escape returns to the page and its previous focus.</p><p>Pins and rectangles can have a discussion. The "Text box", "Pen" and "Highlighter" tools depend on the activity settings and your permissions. Hold Shift for a straight pen or marker line. "Undo last own marking (up to 20 steps)" and "Redo marking" cover up to 20 of your own recent drawings and textboxes in this tab.</p><p>Use Tab to reach the page number, then press Enter to go to that page. Focus the document area to scroll with the keyboard. For tagged PDFs, the viewer uses the reading order and headings defined in the file where possible.</p><p>Wait for Windows Narrator to finish its opening announcement. In the full viewer, press Tab until you hear "Document". If scan mode is off, press Insert + Space to turn it on. Press H to move to the next heading.</p>';
 $string['adminhelp_discussion'] = 'Comments and audiences';
 $string['adminhelp_discussion_help'] = 'Check the audience before posting. Replies retain the audience of their marking; personal notes are visible only to you.';
 $string['adminhelp_discussion_article'] = '<p>Click a marking to read or write its discussion. Before sending a comment, check the selected audience. Available audiences follow the activity settings and your role; replies keep the marking audience.</p><p>Use the question filters and search to find discussions. The personal audience is visible only to its author. Teacher audiences include the author and permitted staff. A selected-participant audience is visible only to its author and recipient. A hidden comment is governed by the separate moderation permissions.</p>';
@@ -727,7 +727,7 @@ $string['adminhelp_recentanswers_help'] = 'Find replies from other people in the
 $string['adminhelp_recentanswers_article'] = '<p>The list is sorted by when the reply was posted. Open a reply to jump to its discussion in the PDF. Use the bell to follow or unfollow the question.</p><p>To view older replies, select “all” in the status filter. Select “to my subscribed questions” for replies to other discussions you follow.</p>';
 $string['adminhelp_activitysettings'] = 'Configuring this activity';
 $string['adminhelp_activitysettings_help'] = 'Choose documents, audiences, tools and downloads. Removing PDFs with markings requires additional permissions and confirmation of the warning. Existing PDFs cannot be replaced.';
-$string['adminhelp_activitysettings_article'] = '<p>Add PDFs and save the activity before changing their inclusion and order in workspace exports. Use the row controls to choose the export order; viewer tabs keep their own order.</p><p>Use the checkbox to the left of a PDF to mark it for removal. Site administrators and roles with the “Remove PDFs with markings and discussions” permission can confirm the warning for PDFs with markings. Saving removes these PDFs with their markings and discussions. At least one PDF must remain in the workspace.</p><p>Allowed audiences and the default audience apply to new markings. They do not rewrite existing discussions. Enable the required tools and download variants for participants; permissions also control access.</p>';
+$string['adminhelp_activitysettings_article'] = '<p>Use "Files" to upload and manage PDFs, and "Accessibility" to start checks and view results. These pages save independently of the activity settings.</p><p>Allowed audiences and the default audience apply to new markings. Existing discussions are preserved. Course administration manages activity access, responsibility assignments, communication and download settings here.</p>';
 $string['overviewfilterstatus'] = 'Status filter';
 $string['overviewfilterstatus_help'] = 'Choose the status or subscription view for this tab, then select "Show".';
 $string['overviewfilterdocument'] = 'Document filter';
@@ -736,7 +736,7 @@ $string['overviewfiltersize'] = 'Entries per page';
 $string['overviewfiltersize_help'] = 'Choose how many results appear on one page, then select "Show".';
 $string['audiencedefault_student_help'] = 'Preselect an allowed audience for new participant markings. Existing markings and replies keep their audience.';
 $string['audiencedefault_staff_help'] = 'Preselect an allowed audience for new staff markings. Existing markings and replies keep their audience.';
-$string['restrictedchecksettings'] = 'Check the activity settings';
+$string['restrictedchecksettings'] = 'Manage files';
 $string['restrictedkeeplastready'] = 'Keep one available document until the new protected PDF is ready.';
 $string['restrictedoutputlimit'] = 'The page images exceed 256 MiB. Try a shorter PDF or reduce the size of the embedded images.';
 $string['restrictedprocessing'] = 'Moodle is preparing the pages of a restricted PDF. Refresh this page to view the document when it is ready.';
@@ -795,7 +795,7 @@ $string['adminhelp_lecturers'] = 'Responsibilities and document access';
 
 $string['adminhelp_lecturers_help'] = 'Restrict access with or without assigning responsible people. Choose "No access" or "Documents only" for people who are not assigned.';
 
-$string['adminhelp_lecturers_article'] = '<p>The eligible course roles are: {$a}. The labels use role names from this course. Enable "Restrict access by responsibility". Assigning responsible people is optional. With an empty assignment, "No access" excludes everyone with the restricted course roles; "Documents only" allows everyone with these roles to view documents without conversations. All assigned people can maintain its documents and read the permitted conversations. Personal private notes remain visible only to their author.</p><p>Choose "No access" or "Documents only" for other people with these roles. Document-only access excludes markings, questions, comments, conversation attachments and exports with conversations. Participant access follows the existing workspace rules. Roles with permission to administer assignments are exempt from these restrictions.</p><p>Assigned people use "Manage documents" within the workspace. PDFs with markings cannot be replaced or removed there. Add a new document when a marked PDF needs a revised edition. Only course administrators can change responsibilities and workspace settings.</p>';
+$string['adminhelp_lecturers_article'] = '<p>The eligible course roles are: {$a}. The labels use role names from this course. Enable "Restrict access by responsibility". Assigning responsible people is optional. With an empty assignment, "No access" excludes everyone with the restricted course roles; "Documents only" allows everyone with these roles to view documents without conversations. All assigned people can maintain its documents and read the permitted conversations. Personal private notes remain visible only to their author.</p><p>Choose "No access" or "Documents only" for other people with these roles. Document-only access excludes markings, questions, comments, conversation attachments and exports with conversations. Participant access follows the existing workspace rules. Roles with permission to administer assignments are exempt from these restrictions.</p><p>Assigned people open "Files" within the workspace. PDFs with markings cannot be replaced or removed there. Add a new document when a marked PDF needs a revised edition. Only course administrators can change responsibilities and workspace settings.</p>';
 
 $string['documenttitle_help'] = 'Choose the label shown for this document. The original filename stays unchanged.';
 
@@ -821,18 +821,18 @@ $string['adminhelp_documentnavigation_article'] = '<p>The document tabs follow t
 
 $string['adminhelp_documentmanagement'] = 'Manage workspace documents';
 
-$string['adminhelp_documentmanagement_help'] = 'Add PDFs, set their order and choose the documents for combined downloads. Protected PDFs and PDFs with markings remain locked here.';
+$string['adminhelp_documentmanagement_help'] = 'Use "Files" to upload and manage PDFs. Open "Accessibility" for checks and findings. File changes are saved separately from activity settings.';
 
-$string['adminhelp_documentmanagement_article'] = '<p>Add ordinary PDFs or import eligible PDFs from this course. Use the same arrows or drag controls to set their order in the workspace and combined downloads. The download checkbox selects documents for combined downloads; unchecked PDFs remain visible in the workspace. New uploads appear at the end and start excluded from combined downloads.</p><p>Change display names directly on the document tabs. Display names and order can also be changed for protected PDFs without altering their protection. This page cannot remove or replace protected PDFs or PDFs with markings or discussions. Contact course administration when these documents need to be exchanged. Download permissions, communication settings and responsibility assignments remain with course administration.</p>';
+$string['adminhelp_documentmanagement_article'] = '<p>Open "Files" to upload PDFs, import eligible course PDFs and edit display names. Use the actions at the right of each row to move or remove a PDF. The bin removes it from the draft list; "Undo removal" restores it. Choose "Save files" to apply the visible order, download selection and removals. Until then, the stored PDFs remain unchanged.</p><p>The download checkbox selects PDFs for combined downloads; other PDFs remain visible in the workspace. Assigned teaching staff cannot remove protected PDFs or PDFs with markings or discussions. Course administration needs the respective protection or annotated-document permission and must confirm removal of discussions. Existing protection and download permissions remain in effect.</p><p>After upload, a status dialog shows the progress of the background check. It can be closed while work continues. Open "Accessibility" to review findings and run checks on existing PDFs. The badge shows PDFs with findings, queued checks or unchecked PDFs.</p>';
 
 // Separate current document-management wording from legacy plugin versions.
 $string['documentorder'] = 'Document order';
 $string['movedocument'] = 'Move PDF in document order';
 $string['documentorder_help'] = 'The order applies to the PDF tabs and both combined downloads. Download selection does not hide PDFs in the workspace. New PDFs appear at the end and are initially excluded from combined downloads. Save new uploads first to select them here.';
-$string['adminhelp_documentsettings_article'] = '<p>Use the document row controls to set the order of the PDF tabs and both combined downloads. The download checkbox selects documents for combined downloads; unchecked PDFs remain visible in the workspace. Save new uploads before selecting them here.</p><p>Use the checkbox to the left of a PDF to mark it for removal. Site administrators and roles with the "Remove PDFs with markings and discussions" permission can confirm the warning for PDFs with markings. Saving removes these PDFs with their markings and discussions. At least one PDF must remain in the workspace.</p><p>Allowed audiences and the default audience apply to new markings. They do not rewrite existing discussions. Enable the required tools and download variants for participants; permissions also control access.</p>';
-$string['lecturerdocumentmanagement_help'] = 'Manage PDFs and their order here. Change display names directly on the document tabs. Contact course administration to replace or remove protected PDFs or PDFs with markings or discussions.';
-$string['documentmanagement_protectedlocked'] = 'Protected PDFs can only be added or removed through the activity administration with the required permission.';
-$string['documentprotectedlocked'] = 'Protected PDFs can only be added or removed through the activity administration with the required permission.';
+$string['adminhelp_documentsettings_article'] = '<p>Use "Files" to upload and manage PDFs, and "Accessibility" to start checks and view results. These pages save independently of the activity settings.</p><p>Allowed audiences and the default audience apply to new markings. Existing discussions are preserved. Course administration manages activity access, responsibility assignments, communication and download settings here.</p>';
+$string['lecturerdocumentmanagement_help'] = 'Add ordinary PDFs and manage their names, order and download selection in "Files". Protected PDFs and PDFs with markings or discussions can only be removed by course administration with the required permission. Checks and results are in "Accessibility".';
+$string['documentmanagement_protectedlocked'] = 'Adding or removing protected PDFs requires course administration and the protected-document permission.';
+$string['documentprotectedlocked'] = 'Adding or removing protected PDFs requires course administration and the protected-document permission.';
 
 $string['adminhelp_documentdownloads_article'] = '<p>The download menu offers the original document, comments and combined variants where settings and permissions allow them. Exports include only markings and comments you may see. Content already present in the original PDFs is retained.</p><p>Workspace downloads use the selected documents. The saved document order applies to the PDF tabs and both combined downloads; unchecked PDFs remain visible in the workspace. Combined exports need the configured local Python tools; formulas use the local Moodle TeX renderer.</p>';
 
@@ -849,3 +849,113 @@ $string['pdfpassword_retry'] = 'Try again';
 $string['adminhelp_pdfpassword'] = 'Opening a PDF with a password';
 $string['adminhelp_pdfpassword_help'] = 'Enter the PDF opening password when prompted. This does not change workspace access or file protection.';
 $string['adminhelp_pdfpassword_article'] = '<p>When a PDF asks for an opening password, enter it and choose "Open PDF". "Cancel" leaves it closed. "Try again" opens the prompt again. An incorrect password can be entered again.</p><p>PDF Workspace does not save the password or send it to the Moodle server. The original PDF stays encrypted and workspace permissions still apply. The password entered in this viewer is not available to server-side combined downloads or protected-page conversion.</p>';
+$string['pdfstandard'] = 'Standard';
+$string['pdfprotected'] = 'Protected';
+$string['pdfprotectedreading'] = 'Protected with reading version';
+$string['pdfreading'] = 'Reading version';
+$string['pdfreadingwarning'] = 'Anyone who can view the PDF can copy the text of the reading version. This may include text that is hard to see on the page. Downloading the original still requires separate permission.';
+$string['pdfreadingnotice'] = 'Moodle uses the tags on this PDF page to generate the text. Check the order and wording against the page image.';
+$string['pdfreadingmissing'] = 'The reading version is unavailable. Try again after processing or ask the course team for an accessible copy.';
+$string['autocheckpdf'] = 'Check PDFs automatically';
+$string['autocheckpdf_desc'] = 'Check uploaded and imported PDFs in the background using the Python environment for PDF exports. The results appear in "Accessibility".';
+$string['allowpdfreading'] = 'Allow reading versions of protected PDFs';
+$string['allowpdfreading_desc'] = 'Users who manage protection can choose a copyable reading version for new uploads. Turning this setting off hides all reading versions.';
+$string['pdfchecktask'] = 'Check PDF and prepare approved reading version';
+$string['pdfcheck_complete'] = 'No issues found by the automated checks';
+$string['pdfcheck_review'] = 'Check the source PDF';
+$string['pdfcheck_queued'] = 'PDF check queued';
+$string['pdfcheck_disabled'] = 'Automatic PDF checks are off';
+$string['pdfcheck_unchecked'] = 'PDF not checked yet.';
+$string['pdfcheck_failed'] = 'PDF check failed';
+$string['pdfcheck_partial'] = 'PDF only partly checked';
+$string['pdfcheck_unavailable'] = 'PDF check unavailable. Ask the administrator to check Python and pypdf.';
+$string['pdfcheck_locked'] = 'Opening password required. Moodle could not check this PDF.';
+$string['pdfcheck_oversize'] = 'PDF exceeds the 64 MiB limit for automatic checks.';
+$string['pdfmissingtitle'] = 'The PDF metadata has no document title.';
+$string['pdfmissinglanguage'] = 'The document language is missing.';
+$string['pdfmissingstructure'] = 'No document structure found.';
+$string['pdfmissingmarked'] = 'The PDF is not marked as tagged.';
+$string['pdfempty'] = 'No text detected on the following pages – {$a}';
+$string['pdfcheckedpages'] = 'Pages checked – {$a->checked} of {$a->pages}';
+$string['pdfchecklimit'] = 'These checks cannot confirm accessibility. Review the source and reading order manually.';
+$string['adminhelp_pdfchecks'] = 'PDF checks and reading versions';
+$string['adminhelp_pdfchecks_help'] = 'Open "Accessibility" to start checks and review findings for each PDF. Background checks need cron and the configured Python environment. Findings do not establish accessibility.';
+$string['adminhelp_pdfchecks_article'] = '<p>Use "Check unchecked PDFs" or "Check now" in "Accessibility". No activity-settings save is required. Status updates while the page is open for up to ten minutes; reload it afterwards or if an update fails. A queued check is waiting for background processing, not a completed result. The badge counts PDFs with findings; incomplete and unchecked PDFs stay visible separately.</p><p>Each finding includes a suggestion for correcting the source. Review title, language, tags, reading order, image descriptions and scanned pages as appropriate. The automatic check covers up to 500 pages and 64 MiB per PDF. Intentional blank pages can produce a text warning. Even a completed check with no findings needs manual review.</p><p>Checks never replace the source. Contact course administration before replacing a PDF with markings or discussions. Protected reading versions still require a separate global permission and explicit approval for that upload; this page grants neither.</p><p>Findings are grouped by type and sorted by suggested review priority. Missing structure and pages with no detected text come first, followed by language and the tagged flag, then the document title. Colour, type icons and text labels identify the groups. Priorities help you decide which findings to address first. They do not assess the accessibility of the whole document or the actual effects of possible barriers. Check apparently blank pages and the source before deciding what needs correction.</p>';
+
+// Independent file management and accessible PDF review.
+$string['filestab'] = 'Files';
+$string['accessibilitytab'] = 'Accessibility';
+$string['filesaftercreate'] = 'Save the activity, then open the "Files" tab to add PDFs.';
+$string['filesempty'] = 'This workspace has no ready PDFs yet. Open "Files" to add PDFs or check their preparation status.';
+$string['savedocuments'] = 'Save files';
+$string['documentssaved'] = 'Files saved.';
+$string['pdfuploadsaved'] = 'PDFs saved';
+$string['administrativedocumentmanagement'] = 'Add PDFs and manage their names, order and download selection here. Removal takes effect when you choose "Save files". PDF checks and results are in "Accessibility".';
+$string['pdfuploadreceipt'] = 'The PDFs have been saved. Their current check status is shown here. You can continue working and return to "Accessibility" for the results.';
+$string['pdfviewresults'] = 'View check results';
+$string['pdfrefreshfailed'] = 'The status could not be refreshed. Reload the page to try again.';
+$string['pdfchecknow'] = 'Check now';
+$string['pdfcheckagain'] = 'Check again';
+$string['pdfcheckunchecked'] = 'Check unchecked PDFs';
+$string['pdfcheckrequested'] = 'PDF check requested. Processing runs in the background; the status updates on this page.';
+$string['pdfchecknotrequested'] = 'No check was queued. The PDF may already be queued, have changed, or checks may be unavailable. Review the current status below.';
+$string['pdfcount_issues'] = '{$a} PDFs with findings';
+$string['pdfcount_unchecked'] = '{$a} unchecked';
+$string['pdfcount_queued'] = '{$a} checks queued';
+$string['pdfcount_attention'] = '{$a} PDFs need attention';
+$string['pdfcount_preparing'] = '{$a} PDFs being prepared';
+$string['pdfchecksfinished'] = 'The automated checks have finished. The source and reading order still need manual review.';
+$string['pdfchecksnone'] = 'No PDFs are ready for checking yet.';
+$string['pdfcheckintro'] = 'Review the technical findings for each PDF and correct the source file where needed. A completed check does not establish accessibility. Existing PDFs can be checked here without saving the activity settings.';
+$string['pdfremedy_title'] = 'Set a meaningful document title in the source application or PDF properties, then export the PDF again. Renaming a workspace tab does not change PDF metadata.';
+$string['pdfremedy_language'] = 'Set the document language in the source application and include it in the exported PDF. Mark language changes within the document where appropriate.';
+$string['pdfremedy_structure'] = 'Use semantic headings, lists and tables in the source and export a tagged PDF. Review the tag tree and reading order manually.';
+$string['pdfremedy_marked'] = 'Export with document structure tags enabled. Review the tags and reading order; the tagged flag alone does not establish accessibility.';
+$string['pdfremedy_empty'] = 'Review the listed pages. Scanned text may need OCR and manual correction; intentional blank pages need no text. Check image descriptions and provide an accessible alternative where needed.';
+$string['uploadtoolarge'] = 'A PDF exceeds the permitted upload size. Check the file size and the limit shown in "Files".';
+$string['pdfcheckfilter'] = 'Show PDFs';
+$string['pdffilter_all'] = 'All PDFs';
+$string['pdffilter_issues'] = 'With findings';
+$string['pdffilter_unchecked'] = 'Unchecked';
+$string['pdffilter_queued'] = 'Queued';
+$string['pdffilter_attention'] = 'Incomplete checks';
+$string['pdffilter_checked'] = 'Completed without automated findings';
+$string['pdfchecknewdocuments'] = 'More PDFs are ready. Reload this page to show their results.';
+
+$string['fileremove'] = 'Remove';
+
+$string['fileremoveundo'] = 'Undo removal';
+
+$string['pdfcount_issues_single'] = '1 PDF with findings';
+$string['pdfcount_unchecked_single'] = '1 unchecked';
+$string['pdfcount_queued_single'] = '1 check queued';
+$string['pdfcount_attention_single'] = '1 PDF needs attention';
+$string['pdfcount_preparing_single'] = '1 PDF being prepared';
+
+$string['fileactions'] = 'Actions';
+
+$string['filedraftpending'] = 'These PDFs have been removed from the draft list. They will be deleted when you choose "Save files". You can undo removal until then.';
+
+$string['pdfreviewintro'] = 'Review findings and check the source PDF where needed. Existing PDFs can be checked here without saving the activity settings.';
+
+$string['pdfreviewlimits'] = 'How to interpret these results';
+
+$string['pdfreviewlimitsbody'] = 'Automated checks provide technical findings but cannot confirm accessibility. Review priorities suggest an order for addressing findings. They do not replace a full review of the document. Review the source and reading order even for PDFs with no automated findings.';
+
+$string['pdffinding_structure'] = 'Document structure';
+
+$string['pdffinding_empty'] = 'Text detection';
+
+$string['pdffinding_language'] = 'Document language';
+
+$string['pdffinding_marked'] = 'Tagging';
+
+$string['pdffinding_title'] = 'Document title';
+
+$string['pdfpriority_high'] = 'High review priority';
+
+$string['pdfpriority_medium'] = 'Medium review priority';
+
+$string['pdfpriority_low'] = 'Lower review priority';
+
+$string['pdfrecommendedstep'] = 'Recommended next step';
