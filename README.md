@@ -11,49 +11,95 @@ markings and comments with the audiences allowed by the activity settings.
 ## Screenshots
 
 <details>
-<summary>View screenshots (8)</summary>
+<summary>View screenshots (17)</summary>
 
 Click a preview to open the full-size screenshot.
 
 <table>
 <tr>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-reader-discussion.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-reader-discussion.jpg" width="300" height="169" alt="Read and discuss a PDF with the complete comment thread"></a><br>
-<sub>Read and discuss a PDF with the complete comment thread</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-reader-discussion.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-reader-discussion.png" width="300" height="142" alt="Read, annotate and discuss a PDF"></a><br>
+<sub>Read, annotate and discuss a PDF</sub>
 </td>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-questions-overview.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-questions-overview.jpg" width="205" height="180" alt="Find open and answered questions across workspace documents"></a><br>
-<sub>Find open and answered questions across workspace documents</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-questions-overview.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-questions-overview.png" width="300" height="142" alt="Find open questions and follow replies across documents"></a><br>
+<sub>Find open questions and follow replies across documents</sub>
 </td>
 </tr>
 <tr>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.jpg" width="300" height="173" alt="Document tabs with scroll arrows and the current reader"></a><br>
-<sub>Document tabs with scroll arrows and the current reader</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.png" width="300" height="45" alt="Scroll through document tabs in a large workspace"></a><br>
+<sub>Scroll through document tabs in a large workspace</sub>
 </td>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-document-list.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-document-list.jpg" width="300" height="169" alt="Search the complete document list"></a><br>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-document-list.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-document-list.png" width="300" height="78" alt="Search the complete document list"></a><br>
 <sub>Search the complete document list</sub>
 </td>
 </tr>
 <tr>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-manage-saved-pdfs.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-manage-saved-pdfs.png" width="300" height="138" alt="Earlier document-management layout: PDFs and combined-download order"></a><br>
-<sub>Earlier document-management layout: PDFs and combined-download order</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-files.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-files.png" width="300" height="121" alt="Manage PDFs, download selection and document order in Files"></a><br>
+<sub>Manage PDFs, download selection and document order in Files</sub>
 </td>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-import-course-pdfs.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-import-course-pdfs.png" width="176" height="180" alt="Earlier import layout: individual PDFs or course sections"></a><br>
-<sub>Earlier import layout: individual PDFs or course sections</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-files-draft.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-files-draft.png" width="300" height="131" alt="Restore a pending removal before saving files"></a><br>
+<sub>Restore a pending removal before saving files</sub>
 </td>
 </tr>
 <tr>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-responsibilities.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-responsibilities.jpg" width="300" height="169" alt="Optional workspace responsibilities and documents-only access"></a><br>
-<sub>Optional workspace responsibilities and documents-only access</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-course-import.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-course-import.png" width="300" height="78" alt="Import individual course PDFs or complete sections"></a><br>
+<sub>Import individual course PDFs or complete sections</sub>
 </td>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-settings.jpg"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-workspace-settings.jpg" width="300" height="148" alt="Site administration settings and server configuration"></a><br>
-<sub>Site administration settings and server configuration</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-upload-options.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-upload-options.png" width="300" height="26" alt="Choose standard, protected or protected with reading version for new PDFs"></a><br>
+<sub>Choose standard, protected or protected with reading version for new PDFs</sub>
+</td>
+</tr>
+<tr>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-upload-check-status.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-upload-check-status.png" width="300" height="165" alt="See background-check status immediately after saving PDFs"></a><br>
+<sub>See background-check status immediately after saving PDFs</sub>
+</td>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-accessibility-overview.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-accessibility-overview.png" width="300" height="127" alt="Review check status and filter PDFs in Accessibility"></a><br>
+<sub>Review check status and filter PDFs in Accessibility</sub>
+</td>
+</tr>
+<tr>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-accessibility-findings.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-accessibility-findings.png" width="300" height="149" alt="Review findings by type and suggested priority, with source-editing guidance"></a><br>
+<sub>Review findings by type and suggested priority, with source-editing guidance</sub>
+</td>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-reading-version.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-reading-version.png" width="300" height="148" alt="Read an approved text version of a protected PDF"></a><br>
+<sub>Read an approved text version of a protected PDF</sub>
+</td>
+</tr>
+<tr>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-activity-responsibilities.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-activity-responsibilities.png" width="300" height="154" alt="Assign responsible teaching staff in activity settings"></a><br>
+<sub>Assign responsible teaching staff in activity settings</sub>
+</td>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-activity-downloads.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-activity-downloads.png" width="259" height="180" alt="Configure annotation tools and participant downloads in activity settings"></a><br>
+<sub>Configure annotation tools and participant downloads in activity settings</sub>
+</td>
+</tr>
+<tr>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-activity-communication.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-activity-communication.png" width="279" height="180" alt="Configure annotation audiences and defaults in activity settings"></a><br>
+<sub>Configure annotation audiences and defaults in activity settings</sub>
+</td>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-admin-accessibility.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-admin-accessibility.png" width="300" height="45" alt="Configure automatic PDF checks and permission for protected reading versions"></a><br>
+<sub>Configure automatic PDF checks and permission for protected reading versions</sub>
+</td>
+</tr>
+<tr>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-context-help.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-context-help.png" width="300" height="151" alt="Open contextual guidance alongside the Files tab"></a><br>
+<sub>Open contextual guidance alongside the Files tab</sub>
 </td>
 </tr>
 </table>
@@ -192,9 +238,9 @@ The viewer's download menu separates the current PDF from the entire workspace.
 Original PDFs and comments-only downloads are available separately from combined
 PDFs containing visible markings and comments.
 
-Use the PDF list in the activity settings or **Manage documents** to select
-documents for combined downloads and set their order in both the workspace and
-downloads. PDFs uploaded later start excluded from combined downloads and can be
+Use **Files** to select documents for combined downloads and set their order
+in both the workspace and downloads. Choose **Save files** to apply the visible
+order, selection and pending removals. PDFs uploaded later start excluded from combined downloads and can be
 selected after saving. Document names become bookmarks in the combined PDF.
 
 The capabilities `mod/pdfworkspace:downloadworkspace` and
