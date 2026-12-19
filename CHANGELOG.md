@@ -1,3 +1,7 @@
+## 1.43.1 - 2026-12-19
+
+- Complete the copyright and licence metadata in the two accessibility result templates. Functionality and language strings are unchanged.
+
 ## 1.43.0 - 2026-12-19
 
 - Manage uploads, course imports, document order and download selection in the separate "Files" tab. Remove and restore PDFs in the draft list before saving.
