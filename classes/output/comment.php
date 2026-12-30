@@ -68,6 +68,8 @@ class comment implements \renderable, \templatable {
         $solve = has_capability('mod/pdfworkspace:markcorrectanswer', $context);
 
         $this->questionvisibility = $data ? $data[0]->visibility : null;
+        $questionthread = !empty($data[0]->askquestion) && !empty($data[0]->isquestion) &&
+            empty($data[0]->isdeleted) && $this->questionvisibility !== 'private';
         foreach ($data as $comment) {
 
             $comment->buttons = [];
@@ -84,16 +86,28 @@ class comment implements \renderable, \templatable {
 
             $this->addcssclasses($comment, $owner);
 
-            $this->setvotes($comment);
+            self::setvotes($comment);
 
             $this->addreportbutton($comment, $report, $cm);
-            $this->addcloseopenbutton($comment, $closequestion, $closeanyquestion);
+            if ($questionthread) {
+                $this->addcloseopenbutton($comment, $closequestion, $closeanyquestion);
+            }
+            if (!isset($comment->type) && \pdfworkspace_comment::can_classify($comment, $context)) {
+                $comment->buttons[] = ['classes' => 'comment-classify-a',
+                    'faicon' => ['class' => $questionthread ? 'fa-sticky-note' : 'fa-question-circle'],
+                    'text' => get_string($questionthread ? 'unasknote' : 'asknote', 'pdfworkspace')];
+            }
             $this->addeditbutton($comment, $editanypost);
             $this->addhidebutton($comment, $seehiddencomments, $hidecomments);
             $this->adddeletebutton($comment, $deleteown, $deleteany);
             $this->addsubscribebutton($comment, $subscribe);
             $this->addforwardbutton($comment, $forwardquestions, $cm);
-            $this->addmarksolvedbutton($comment, $solve);
+            if ($questionthread && $comment->visibility !== 'private' && !$comment->isdeleted &&
+                    (empty($comment->ishidden) || $seehiddencomments)) {
+                $this->addmarksolvedbutton($comment, $solve);
+            } else {
+                $comment->solved = false;
+            }
 
             $this->addsolvedicon($comment);
 
@@ -148,7 +162,30 @@ class comment implements \renderable, \templatable {
         }
     }
 
-    public function setvotes($comment) {
+    /** Add the same vote controls to visible previews without loading every discussion. */
+    public static function prepare_previews(array $notes): void {
+        global $DB, $OUTPUT, $USER;
+        $eligible = array_filter($notes, static fn($note) => !$note->isdeleted &&
+            $note->visibility !== 'private' && $note->annotationaudience !== 'private');
+        foreach (array_chunk($eligible, 500) as $batch) {
+            [$insql, $params] = $DB->get_in_or_equal(array_column($batch, 'id'));
+            $sql = "SELECT commentid, COUNT(*) AS votes, MAX(CASE WHEN userid = ? THEN 1 ELSE 0 END) AS isvoted
+                      FROM {pdfworkspace_votes}
+                     WHERE commentid $insql
+                  GROUP BY commentid";
+            $counts = $DB->get_records_sql($sql, array_merge([$USER->id], $params));
+            foreach ($batch as $note) {
+                $note->isvoted = !empty($counts[$note->id]->isvoted);
+                $data = (object)['usevotes' => true, 'isdeleted' => false, 'isquestion' => true,
+                    'owner' => (int)$note->userid === (int)$USER->id, 'isvoted' => $note->isvoted,
+                    'votes' => (int)($counts[$note->id]->votes ?? 0)];
+                self::setvotes($data);
+                $note->votehtml = $OUTPUT->render_from_template('mod_pdfworkspace/comment_votes', $data);
+            }
+        }
+    }
+
+    public static function setvotes($comment) {
         if ($comment->usevotes && !$comment->isdeleted) {
             if ($comment->owner) {
                 $comment->voteBtn = get_string('likeOwnComment', 'pdfworkspace');

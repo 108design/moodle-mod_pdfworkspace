@@ -335,6 +335,7 @@ function pdfworkspace_delete_instance($id) {
             $lock->release();
         }
     }
+    \mod_pdfworkspace\local\page_turns::delete_for_activity((int)$id);
     $DB->delete_records('pdfworkspace_documents', ['pdfworkspaceid' => $id]);
 
     // 2.a) Get all comments in this annotator.
@@ -789,7 +790,7 @@ function pdfworkspace_get_recent_mod_activity(&$activities, &$index, $timestart,
          $allnames = get_all_user_name_fields(true, 'u');
     }
 
-    if (!$posts = $DB->get_records_sql("SELECT p.*,c.id, c.userid AS userid, c.visibility, c.content, c.timecreated, c.annotationid, c.isquestion,
+    if (!$posts = $DB->get_records_sql("SELECT p.*,c.id, c.userid AS userid, c.visibility, c.content, c.timecreated, c.annotationid, c.isquestion, c.askquestion,
                                               $allnames, u.email, u.picture, u.imagealt, u.email, a.page
                                          FROM {pdfworkspace} p
                                               JOIN {pdfworkspace_annotations} a ON  a.pdfworkspaceid=p.id
@@ -824,7 +825,7 @@ function pdfworkspace_get_recent_mod_activity(&$activities, &$index, $timestart,
         $tmpactivity->content = new stdClass();
         $tmpactivity->content->id = $post->annotationid;
         $tmpactivity->content->commid = $post->id;
-        $tmpactivity->content->isquestion = $post->isquestion;
+        $tmpactivity->content->isquestion = $post->isquestion && $post->askquestion;
         $tmpactivity->content->discussion = format_string($post->content);
 
         $tmpactivity->content->page = $post->page;

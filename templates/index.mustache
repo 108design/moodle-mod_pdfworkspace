@@ -83,6 +83,9 @@ File documentation for templates/index.mustache.
                     </button>
                 </span>
                 <select class="scale" aria-label="{{# str }} zoom, pdfworkspace {{/ str }}" title="{{# str }} zoom, pdfworkspace {{/ str }}">
+                    <option value="auto">{{#str}}zoomautomatic, pdfworkspace{{/str}}</option>
+                    <option value="width">{{#str}}zoomwidth, pdfworkspace{{/str}}</option>
+                    <option value="page">{{#str}}zoompage, pdfworkspace{{/str}}</option>
                     <option value="0.5">50%</option>
                     <option value="0.75">75%</option>
                     <option value="1">100%</option>
@@ -91,8 +94,10 @@ File documentation for templates/index.mustache.
                     <option value="2">200%</option>
                 </select>
 
-                <!--<a href="javascript://" class="rotate-ccw" title="Rotate Counter Clockwise">⟲</a>-->
-                <!--<a href="javascript://" class="rotate-cw" title="Rotate Clockwise">⟳</a>-->
+                <button type="button" id="pdfworkspace-turn" title="{{#str}}turnpage, pdfworkspace{{/str}}"
+                        aria-label="{{#str}}turnpage, pdfworkspace{{/str}}">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M 3 6 L 11 6 L 15 10 L 15 22 L 3 22 Z M 10 6 L 10 11 L 15 11 M 13 2 C 18 2 20.25 5 20.25 10 L 20.25 13 M 17.5 10 L 20.25 13 L 22.9 10"/></svg>
+                </button>
 
                 <div class="spacer"></div>
 
@@ -127,9 +132,24 @@ File documentation for templates/index.mustache.
     <div class="row-fluid row" id="body-wrapper">
         <div class="span8 col-lg-8" id="content-wrapper" tabindex="0" role="region" aria-label="{{# str }} document, pdfworkspace {{/ str }}">
             <span class="sr-only visually-hidden" id="pdfworkspace-position" role="status" aria-atomic="true"></span>
+            <button type="button" class="pdfworkspace-quick-comment" hidden
+                    title="{{#str}}quickcomment, pdfworkspace{{/str}}" aria-label="{{#str}}quickcomment, pdfworkspace{{/str}}">
+                <i class="fa fa-comment" aria-hidden="true"></i><i class="fa fa-plus" aria-hidden="true"></i>
+            </button>
             <div id="viewer" data-page="{{# str }} page {{/ str }}" class="pdfViewer"></div>
         </div>
+        <div class="pw-resizer" tabindex="0" role="separator" aria-orientation="vertical"
+                aria-label="{{#str}}notewidth,pdfworkspace{{/str}}" aria-controls="comment-wrapper"
+                title="{{#str}}notewidthhint,pdfworkspace{{/str}}" aria-description="{{#str}}notewidthhint,pdfworkspace{{/str}}"
+                aria-valuemin="33" aria-valuemax="60" aria-valuenow="33"><span></span></div>
         <div class="span4 col-lg-4" id="comment-wrapper">
+                <button type="button" class="pdfworkspace-sidebar-toggle" aria-expanded="true"
+                        aria-controls="pdfworkspace-threads" aria-label="{{#str}}collapsecomments, pdfworkspace{{/str}}"
+                        title="{{#str}}collapsecomments, pdfworkspace{{/str}}"
+                        data-collapse="{{#str}}collapsecomments, pdfworkspace{{/str}}"
+                        data-expand="{{#str}}expandcomments, pdfworkspace{{/str}}">
+                    <i class="fa fa-chevron-right" aria-hidden="true"></i>
+                </button>
                 <h4>{{# str }} questionstitle, pdfworkspace {{/ str }}</h4>
                 <div id="comment-nav">
                     <button id="allQuestions" class="btn-link" type="button" title="{{#str}}allquestionsimgtitle, pdfworkspace{{/str}}" aria-label="{{#str}}allquestionsimgtitle, pdfworkspace{{/str}}">
@@ -167,8 +187,23 @@ File documentation for templates/index.mustache.
                         </button>
                     </form>                    
                 </div>
+                <div class="pw-reading-size" role="group" aria-labelledby="pw-size-label">
+                    <span id="pw-size-label">{{#str}}bubblesize,pdfworkspace{{/str}}</span>
+                    <button type="button" data-size="-1" aria-label="{{#str}}bubblesmaller,pdfworkspace{{/str}}">A−</button>
+                    <output aria-live="polite">16 px</output>
+                    <button type="button" data-size="1" aria-label="{{#str}}bubblelarger,pdfworkspace{{/str}}">A+</button>
+                    <button type="button" data-size="0" aria-label="{{#str}}bubblereset,pdfworkspace{{/str}}" title="{{#str}}bubblereset,pdfworkspace{{/str}}"><i class="fa fa-undo" aria-hidden="true"></i></button>
+                </div>
+            <div class="pdfworkspace-comment-list" id="pdfworkspace-threads">
+                <div class="comment-list-container">
+
+                </div>
+                <button class="pw-add-note" type="button"><i class="fa fa-plus" aria-hidden="true"></i> {{#str}}quickcomment,pdfworkspace{{/str}}</button>
+                <div class="pw-pin-hint" role="status" hidden>{{#str}}pinplacement,pdfworkspace{{/str}}</div>
+                <section class="pw-composer" aria-labelledby="pw-compose-title" hidden>
+                <h5 id="pw-compose-title"></h5>
                 {{#showaudience}}
-                <div class="pdfworkspace-audience" role="group" aria-label="{{#str}}annotationaudience,pdfworkspace{{/str}}" hidden>
+                <div class="pdfworkspace-audience" role="group" aria-label="{{#str}}annotationaudience,pdfworkspace{{/str}}">
                     <div class="pdfworkspace-audience-row">
                         <label for="pdfworkspace-audience">{{#str}}annotationaudience,pdfworkspace{{/str}}</label>
                         <select id="pdfworkspace-audience" class="form-select form-control">
@@ -187,16 +222,17 @@ File documentation for templates/index.mustache.
                     {{/allowtargeted}}
                 </div>
                 {{/showaudience}}
-            <div class="pdfworkspace-comment-list">
-                <div class="comment-list-container">
-
-                </div>
+                <label class="pw-ask" hidden>
+                    <input type="checkbox" id="pw-ask-question">
+                    {{#str}}asknote,pdfworkspace{{/str}}
+                </label>
                 <form id="comment-list-form" class="comment-list-form" style="display:none;">
                     <div class="editor-loader-placeholder-add"></div>
                                        
                     <input id="commentSubmit" name="commentSubmit" class="owner btn btn-primary mb-1" type="submit" value="{{# str }} answerButton, pdfworkspace {{/ str }}">
                     <input id="commentCancel" name="commentCancel" class="owner btn btn-secondary" type="reset" value="{{# str }} cancelButton, pdfworkspace {{/ str }}" >
                 </form>
+                </section>
             </div>
 
         </div>

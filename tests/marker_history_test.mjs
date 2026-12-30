@@ -67,6 +67,7 @@ function setup() {
     const context = {
         annotationHistory: null,
         documentId: 7,
+        selectedId: null,
         document: {
             getElementById: id => controls[id] || null,
             querySelectorAll: () => [],

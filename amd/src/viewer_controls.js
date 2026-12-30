@@ -186,6 +186,8 @@ let pdfworkspaceFullscreenPlaceholder = null;
 let pdfworkspaceFullscreenFocus = null;
 function makeFullScreen() {
     const viewer = document.getElementById('pdfworkspace_index');
+    const content = viewer.querySelector('#content-wrapper');
+    const position = {top: content.scrollTop, left: content.scrollLeft};
     const entering = !pdfworkspaceFullscreenPlaceholder;
     const button = viewer.querySelector('[data-action="pdfworkspace-fullscreen"]');
     const img = button.querySelector('img');
@@ -193,11 +195,21 @@ function makeFullScreen() {
         pdfworkspaceFullscreenFocus = document.activeElement;
         pdfworkspaceFullscreenPlaceholder = document.createComment('PDF Workspace fullscreen position');
         viewer.before(pdfworkspaceFullscreenPlaceholder);
-        document.body.append(viewer);
+        if (document.body.moveBefore) {
+            document.body.moveBefore(viewer, null);
+        } else {
+            document.body.append(viewer);
+        }
         document.body.classList.add('fullscreenWrapper');
         button.focus();
     } else {
-        pdfworkspaceFullscreenPlaceholder.replaceWith(viewer);
+        const parent = pdfworkspaceFullscreenPlaceholder.parentNode;
+        if (parent.moveBefore) {
+            parent.moveBefore(viewer, pdfworkspaceFullscreenPlaceholder);
+            pdfworkspaceFullscreenPlaceholder.remove();
+        } else {
+            pdfworkspaceFullscreenPlaceholder.replaceWith(viewer);
+        }
         pdfworkspaceFullscreenPlaceholder = null;
         document.body.classList.remove('fullscreenWrapper');
         pdfworkspaceFullscreenFocus?.focus({preventScroll: true});
@@ -207,6 +219,9 @@ function makeFullScreen() {
     button.setAttribute('aria-label', title);
     button.setAttribute('aria-pressed', String(entering));
     img.src = M.util.image_url(entering ? 'fullscreen_collapse' : 'fullscreen', 'pdfworkspace');
+    // A DOM move may reset the scroll position before the layout observer can refit the page.
+    content.scrollTop = position.top;
+    content.scrollLeft = position.left;
     // Recalculate toolbar overflow at the new width.
     window.dispatchEvent(new Event('resize'));
 }

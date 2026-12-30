@@ -40,7 +40,7 @@ class pdfworkspace_comment {
      * @param type $annotationid specifies the annotation (usually a highlight) to be commented
      * @param String $content the text or comment itself
      */
-    public static function create($documentid, $annotationid, $content, $visibility, $isquestion, $cm, $context) {
+    public static function create($documentid, $annotationid, $content, $visibility, $isquestion, $cm, $context, bool $askquestion = false) {
         global $DB, $USER, $CFG;
 
         $annotation = $DB->get_record('pdfworkspace_annotations',
@@ -79,6 +79,7 @@ class pdfworkspace_comment {
         $datarecord->timemodified = $datarecord->timecreated;
         $datarecord->visibility = $visibility;
         $datarecord->isquestion = $isquestion;
+        $datarecord->askquestion = (int)($askquestion && $isquestion && $visibility !== 'private');
 
         // Create a new record in the table named 'comments' and return its id, which is created by autoincrement.
         $commentuuid = $DB->insert_record('pdfworkspace_comments', $datarecord, true);
@@ -135,7 +136,10 @@ class pdfworkspace_comment {
         } else if ($visibility != 'private') {
             self::insert_subscription($annotationid, $context);
 
-            // Notify all users, that there is a new question.
+            if (!$datarecord->askquestion) {
+                return $datarecord;
+            }
+            // Only explicit questions trigger new-question notifications.
             $recipients = get_enrolled_users($context, 'mod/pdfworkspace:recievenewquestionnotifications');
 
             $question = new stdClass();
@@ -179,13 +183,13 @@ class pdfworkspace_comment {
         global $DB, $USER;
 
         // Get the ids and text content of all comments attached to this annotation/highlight.
-        $sql = "SELECT c.id, c.content, c.userid, c.visibility, c.isquestion, c.isdeleted, c.ishidden, c.timecreated, "
+        $sql = "SELECT c.id, c.content, c.userid, c.visibility, c.isquestion, c.askquestion, c.isdeleted, c.ishidden, c.timecreated, "
                 . "c.timemodified, c.modifiedby, c.solved, c.annotationid, SUM(vote) AS votes "
                 . "FROM {pdfworkspace_comments} c LEFT JOIN {pdfworkspace_votes} v"
                 . " ON c.id=v.commentid WHERE annotationid = ?"
-                . " GROUP BY c.id, c.content, c.userid, c.visibility, c.isquestion, c.isdeleted, c.ishidden, c.timecreated, "
+                . " GROUP BY c.id, c.content, c.userid, c.visibility, c.isquestion, c.askquestion, c.isdeleted, c.ishidden, c.timecreated, "
                 . "c.timemodified, c.modifiedby, c.solved, c.annotationid"
-                . " ORDER BY c.timecreated";
+                . " ORDER BY c.isquestion DESC, c.timecreated, c.id";
         $a = array();
         $a[] = $annotationid;
         $comments = $DB->get_records_sql($sql, $a); // Records taken from table 'comments' as an array of objects.
@@ -201,12 +205,17 @@ class pdfworkspace_comment {
             $comment->userid = $data->userid; // Author of comment.
             $comment->visibility = $data->visibility;
             $comment->isquestion = $data->isquestion;
+            // A moderation placeholder must not reveal a solution or become a jump target.
+            $showstatus = !$data->isdeleted && (!$data->ishidden || has_capability('mod/pdfworkspace:seehiddencomments', $context));
+            $comment->askquestion = $showstatus && $data->askquestion;
             $comment->annotationid = $annotationid;
             $comment->annotation = $annotationid;
             if ( !pdfworkspace_can_see_comment($comment, $context)) {
                 continue;
             }
 
+            $comment->clock = userdate($data->timecreated, '%H:%M');
+            $comment->when = userdate($data->timecreated);
             $comment->timecreated = pdfworkspace_optional_timeago($data->timecreated);
             // If the comment was edited.
             if ($data->timecreated != $data->timemodified) {
@@ -228,7 +237,7 @@ class pdfworkspace_comment {
             $comment->displaycontent = $comment->content;
 
             self::set_username($comment);
-            $comment->solved = $data->solved;
+            $comment->solved = $showstatus ? $data->solved : 0;
             $comment->votes = $data->votes;
             $comment->isvoted = self::is_voted($data->id);
             $comment->usevotes = $usevotes;
@@ -541,6 +550,13 @@ class pdfworkspace_comment {
     public static function mark_solved($commentid, $context) {
         global $DB, $USER;
         $comment = $DB->get_record('pdfworkspace_comments', ['id' => $commentid]);
+        if (!$comment || $comment->isdeleted || $comment->visibility === 'private' ||
+                (!empty($comment->ishidden) && !has_capability('mod/pdfworkspace:seehiddencomments', $context)) ||
+                !pdfworkspace_can_see_comment($comment, $context) ||
+                !$DB->record_exists('pdfworkspace_comments', ['annotationid' => $comment->annotationid,
+                    'isquestion' => 1, 'askquestion' => 1, 'isdeleted' => 0])) {
+            return false;
+        }
         if ($comment->isquestion) {
             // If comment is question, check if the user is allowed to close all questions or if he is the questions author.
             $closeanyquestion = has_capability('mod/pdfworkspace:closeanyquestion', $context);
@@ -559,13 +575,31 @@ class pdfworkspace_comment {
         } else {
             $comment->solved = $USER->id;
         }
-        $success = $DB->update_record('pdfworkspace_comments', $comment);
+        $success = $DB->set_field('pdfworkspace_comments', 'solved', $comment->solved, ['id' => $comment->id]);
         return $success;
     }
 
     public static function is_solved($commentid) {
         global $DB;
         return $DB->record_exists('pdfworkspace_comments', ['commentid' => $commentid, 'solved' => 1]);
+    }
+
+    /** The editable root controls the question flag. Removing it never erases earlier decisions. */
+    public static function can_classify($comment, $context): bool {
+        global $USER;
+        return !empty($comment->isquestion) && empty($comment->isdeleted) && $comment->visibility !== 'private' &&
+            (empty($comment->ishidden) || has_capability('mod/pdfworkspace:seehiddencomments', $context)) &&
+            ((int)$comment->userid === (int)$USER->id || has_capability('mod/pdfworkspace:editanypost', $context));
+    }
+
+    /** Called under the activity write lock after document and audience checks. */
+    public static function classify($comment, $context, bool $enabled): bool {
+        global $DB;
+        if (!self::can_classify($comment, $context) || !pdfworkspace_can_see_comment($comment, $context) ||
+                $DB->record_exists('pdfworkspace_annotations', ['id' => $comment->annotationid, 'audience' => 'private'])) {
+            return false;
+        }
+        return $DB->set_field('pdfworkspace_comments', 'askquestion', (int)$enabled, ['id' => $comment->id]);
     }
 
     /**
@@ -627,7 +661,14 @@ class pdfworkspace_comment {
                 continue;
             }
 
-            $question->answercount = pdfworkspace_count_answers($question->annotationid, $context);
+            self::set_username($question);
+            $question->clock = userdate($question->timecreated, '%H:%M');
+            $question->when = userdate($question->timecreated);
+            $question->answercount = pdfworkspace_count_answers($question->annotationid, $context, $hascorrect);
+            if ($question->isdeleted || ($question->ishidden && !has_capability('mod/pdfworkspace:seehiddencomments', $context))) {
+                $question->askquestion = $question->solved = 0;
+            }
+            $question->hascorrect = $hascorrect && $question->askquestion && $question->solved;
             $question->page = $pagenumber;
 
             $question->content = \mod_pdfworkspace\local\comment_content::question($question, $context);
@@ -682,7 +723,14 @@ class pdfworkspace_comment {
                 continue;
             }
 
-            $question->answercount = pdfworkspace_count_answers($question->annotationid, $context);
+            self::set_username($question);
+            $question->clock = userdate($question->timecreated, '%H:%M');
+            $question->when = userdate($question->timecreated);
+            $question->answercount = pdfworkspace_count_answers($question->annotationid, $context, $hascorrect);
+            if ($question->isdeleted || ($question->ishidden && !has_capability('mod/pdfworkspace:seehiddencomments', $context))) {
+                $question->askquestion = $question->solved = 0;
+            }
+            $question->hascorrect = $hascorrect && $question->askquestion && $question->solved;
             $question->content = \mod_pdfworkspace\local\comment_content::question($question, $context);
             $ret[$i] = $question;   // Without this array the order by page would get lost, because js sorts by id.
             $i++;

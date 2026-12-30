@@ -115,6 +115,48 @@ class provider_test extends provider_testcase {
         $this->answers[] = $answer;
     }
 
+    /** Export the question flag and scope personal rotations to their owner. */
+    public function test_question_and_turn_privacy(): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/mod/pdfworkspace/locallib.php');
+        $context = $this->cmcontext;
+        $activityid = get_coursemodule_from_id('pdfworkspace', $context->instanceid)->instance;
+        get_file_storage()->create_file_from_string([
+            'contextid' => $context->id, 'component' => 'mod_pdfworkspace', 'filearea' => 'content',
+            'itemid' => 0, 'filepath' => '/', 'filename' => 'test.pdf',
+        ], '%PDF-1.4 test');
+        $doc = array_key_first(pdfworkspace_get_documents($activityid, $context->id));
+        $peer = $this->getDataGenerator()->create_user();
+        foreach ([$this->user->id => 90, $peer->id => 180] as $userid => $angle) {
+            $DB->insert_record('pdfworkspace_page_turns', [
+                'documentid' => $doc, 'userid' => $userid, 'pagenum' => 1, 'angle' => $angle,
+            ]);
+        }
+        $this->assertContains((int)$context->id, array_map('intval',
+            provider::get_contexts_for_userid($peer->id)->get_contextids()));
+        $annotation = clone $this->annotations[0];
+        unset($annotation->id);
+        $annotation->pdfworkspaceid = $activityid;
+        $annotation->documentid = $doc;
+        $question = clone $this->questions[0];
+        unset($question->id);
+        $question->annotationid = $DB->insert_record('pdfworkspace_annotations', $annotation);
+        $question->pdfworkspaceid = $activityid;
+        $question->askquestion = 1;
+        $id = $DB->insert_record('pdfworkspace_comments', $question);
+        $list = new \core_privacy\local\request\approved_contextlist($this->user, 'mod_pdfworkspace', [$context->id]);
+        provider::export_user_data($list);
+        $data = \core_privacy\local\request\writer::with_context($context)->get_data([]);
+        $this->assertEquals(1, $data->myquestions[$id]->askquestion);
+        $this->assertCount(1, $data->pageturns);
+        $this->assertEquals(90, reset($data->pageturns)->angle);
+        provider::delete_data_for_user($list);
+        $this->assertFalse($DB->record_exists('pdfworkspace_page_turns', ['userid' => $this->user->id]));
+        $this->assertTrue($DB->record_exists('pdfworkspace_page_turns', ['userid' => $peer->id]));
+        provider::delete_data_for_all_users_in_context($context);
+        $this->assertFalse($DB->record_exists('pdfworkspace_page_turns', ['documentid' => $doc]));
+    }
+
     public function test_delete_data_for_users() {
         global $DB;
 

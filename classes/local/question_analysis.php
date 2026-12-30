@@ -225,7 +225,7 @@ final class question_analysis {
                 }
                 $seen[$reference] = true;
                 $question = $sample[$reference]['question'];
-                $current = $DB->get_record('pdfworkspace_comments', ['id' => $question->commentid, 'isquestion' => 1]);
+                $current = $DB->get_record('pdfworkspace_comments', ['id' => $question->commentid, 'isquestion' => 1, 'askquestion' => 1]);
                 if (!$current || $current->ishidden || $current->isdeleted || $current->visibility === 'private'
                         || $current->content !== $question->content || !pdfworkspace_can_see_comment($current, $context)
                         || $DB->get_field('pdfworkspace_annotations', 'audience', ['id' => $question->annoid]) === 'private') {

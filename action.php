@@ -53,7 +53,7 @@ require_capability('mod/pdfworkspace:view', $context);
 \mod_pdfworkspace\local\lecturer_access::require_discussion($context);
 require_sesskey();
 
-if (in_array($action, ['create', 'addComment', 'editComment', 'voteComment', 'subscribeQuestion'], true)) {
+if (in_array($action, ['create', 'addComment', 'editComment', 'voteComment', 'subscribeQuestion', 'turnpage', 'classify', 'markSolved'], true)) {
     $lock = \mod_pdfworkspace\local\document_removal::lock($pdfworkspace->id);
     register_shutdown_function([$lock, 'release']);
 }
@@ -68,6 +68,17 @@ if (!$pdfdocid && in_array($action, ['read', 'create', 'getQuestions', 'getComme
 }
 if ($pdfdocid && !isset($documents[$pdfdocid])) {
     throw new moodle_exception('invalidaccessparameter');
+}
+
+if ($action === 'turnpage') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !$pdfdocid) {
+        throw new moodle_exception('invalidaccessparameter');
+    }
+    \mod_pdfworkspace\local\page_turns::save($documents[$pdfdocid], required_param('turntoken', PARAM_ALPHANUM),
+        required_param('page', PARAM_INT), required_param('angle', PARAM_INT));
+    header('Content-Type: application/json');
+    echo json_encode(['saved' => true]);
+    exit;
 }
 
 // All item-based actions must stay within this activity and the viewer's audience.
@@ -96,7 +107,7 @@ if ($annotationparam !== null) {
 $commentparam = null;
 if (in_array($action, ['hideComment', 'redisplayComment', 'deleteComment', 'editComment'], true)) {
     $commentparam = 'commentId';
-} else if (in_array($action, ['voteComment', 'markSolved'], true)) {
+} else if (in_array($action, ['voteComment', 'markSolved', 'classify'], true)) {
     $commentparam = 'commentid';
 }
 if ($commentparam !== null) {
@@ -410,16 +421,20 @@ if ($action === 'getQuestions') {
 
     if ($pattern !== '') {
         $questions = pdfworkspace_comment::get_questions_search($documentid, $pattern, $context, $pdfdocid);
-        echo json_encode($questions);
     } else if ($pageid == -1) {
         $questions = pdfworkspace_comment::get_all_questions($documentid, $context, $pdfdocid);
         $pdfworkspacename = $DB->get_field('pdfworkspace', 'name', array('id' => $documentid), $strictness = MUST_EXIST);
         $result = array('questions' => $questions, 'pdfworkspacename' => $pdfworkspacename);
         echo json_encode($result);
+        exit;
     } else {
         $questions = pdfworkspace_comment::get_questions($documentid, $pageid, $context, $pdfdocid);
-        echo json_encode($questions);
     }
+    if ($pdfworkspace->usevotes) {
+        comment::prepare_previews($questions);
+    }
+    echo json_encode($questions);
+    exit;
 }
 
 /* * *************************************** 2. HANDLING COMMENTS ****************************************** */
@@ -470,7 +485,8 @@ if ($action === 'addComment') {
     }
 
     // Insert the comment into the mdl_pdfworkspace_comments table and get its record id.
-    $comment = pdfworkspace_comment::create($documentid, $annotationid, $extractedcontent, $visibility, $isquestion, $cm, $context);
+    $comment = pdfworkspace_comment::create($documentid, $annotationid, $extractedcontent, $visibility, $isquestion, $cm, $context,
+        optional_param('askquestion', false, PARAM_BOOL));
 
     // If successful, create a comment array and return it as json.
     if ($comment) {
@@ -686,6 +702,16 @@ if ($action === 'unsubscribeQuestion') {
 }
 
 /* * ****************************************** Mark a question as closed or an answer as correct ******************************* */
+
+if ($action === 'classify') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        throw new moodle_exception('invalidaccessparameter');
+    }
+    $success = pdfworkspace_comment::classify($checkedcomment, $context, required_param('enabled', PARAM_BOOL));
+    header('Content-Type: application/json');
+    echo json_encode(['status' => $success ? 'success' : 'error']);
+    exit;
+}
 
 if ($action === 'markSolved') {
     global $DB;

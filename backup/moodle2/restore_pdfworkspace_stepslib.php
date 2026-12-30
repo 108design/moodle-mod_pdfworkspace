@@ -183,6 +183,14 @@ class restore_pdfworkspace_activity_structure_step extends restore_activity_stru
 
         $data->pdfworkspaceid = $this->get_mappingid('pdfworkspace', $data->pdfworkspaceid);
 
+        $legacy = !isset($data->askquestion);
+        $shared = $data->visibility !== 'private' && empty($data->isdeleted);
+        $data->askquestion = (int)($shared && $data->isquestion &&
+            ($legacy ? !empty($data->solved) : !empty($data->askquestion)));
+        if ($legacy && $shared && !$data->isquestion && !empty($data->solved)) {
+            $DB->set_field_select('pdfworkspace_comments', 'askquestion', 1,
+                "annotationid = ? AND isquestion = 1 AND visibility <> 'private' AND isdeleted = 0", [$data->annotationid]);
+        }
         $newitemid = $DB->insert_record('pdfworkspace_comments', $data);
         $this->set_mapping('pdfworkspace_comment', $oldid, $newitemid, true);
     }

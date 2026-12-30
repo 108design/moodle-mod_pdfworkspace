@@ -943,5 +943,41 @@ function xmldb_pdfworkspace_upgrade($oldversion) {
         }
         upgrade_mod_savepoint(true, 2026120100, 'pdfworkspace');
     }
+    if ($oldversion < 2026123002) {
+        $table = new xmldb_table('pdfworkspace_page_turns');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('documentid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('pagenum', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('angle', XMLDB_TYPE_INTEGER, '3', null, XMLDB_NOTNULL);
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('documentfk', XMLDB_KEY_FOREIGN, ['documentid'], 'pdfworkspace_documents', ['id']);
+        $table->add_key('userfk', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        $table->add_index('documentuserpage', XMLDB_INDEX_UNIQUE, ['documentid', 'userid', 'pagenum']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_mod_savepoint(true, 2026123002, 'pdfworkspace');
+    }
+    if ($oldversion < 2026123006) {
+        $table = new xmldb_table('pdfworkspace_comments');
+        $field = new xmldb_field('askquestion', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'isquestion');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        // isquestion denotes the thread root. Only a recorded decision implies a question in older data.
+        $sql = "SELECT DISTINCT q.id
+                  FROM {pdfworkspace_comments} q
+                  JOIN {pdfworkspace_annotations} a ON a.id = q.annotationid
+             LEFT JOIN {pdfworkspace_comments} r ON r.annotationid = q.annotationid AND r.isquestion = 0
+                       AND r.solved <> 0 AND r.isdeleted = 0 AND r.visibility <> 'private'
+                 WHERE q.isquestion = 1 AND q.isdeleted = 0 AND q.visibility <> 'private'
+                       AND a.audience <> 'private' AND (q.solved <> 0 OR r.id IS NOT NULL)";
+        foreach (array_chunk($DB->get_fieldset_sql($sql), 500) as $ids) {
+            $DB->set_field_select('pdfworkspace_comments', 'askquestion', 1,
+                'id IN (' . implode(',', array_map('intval', $ids)) . ')');
+        }
+        upgrade_mod_savepoint(true, 2026123006, 'pdfworkspace');
+    }
     return true;
 }

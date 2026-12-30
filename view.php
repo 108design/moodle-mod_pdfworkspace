@@ -136,7 +136,7 @@ $PAGE->set_heading($course->fullname);
 
 // Display course name, navigation bar at the very top and "Dashboard->...->..." bar.
 $PAGE->requires->css(new moodle_url('/mod/pdfworkspace/shared/viewer.css', ['v' => '2026092809.2']));
-$PAGE->requires->css(new moodle_url('/mod/pdfworkspace/shared/ui.css', ['v' => '20261218-structure2']));
+$PAGE->requires->css(new moodle_url('/mod/pdfworkspace/shared/ui.css', ['v' => '20261230-footer']));
 $PAGE->requires->js_call_amd('mod_pdfworkspace/tooltips', 'init');
 $PAGE->requires->js_call_amd('mod_pdfworkspace/document_navigation', 'init');
 $PAGE->requires->strings_for_js([

@@ -72,6 +72,10 @@ function pdfworkspace_display_embed($pdfworkspace, $cm, $course, $file, $page = 
     $documentobject = new stdClass();
     $documentobject->annotatorid = $pdfworkspace->id;
     $documentobject->pdfdocid = $selected->id;
+    if (isloggedin() && !isguestuser()) {
+        $documentobject->turntoken = \mod_pdfworkspace\local\page_turns::token($selected);
+        $documentobject->turns = \mod_pdfworkspace\local\page_turns::load((int)$selected->id);
+    }
     if (!empty($selected->restrictedid)) {
         $documentobject->pageimages = \mod_pdfworkspace\local\restricted_documents::page_urls($context, $pdfworkspace->id,
             $selected->restrictedid);
@@ -99,6 +103,7 @@ function pdfworkspace_display_embed($pdfworkspace, $cm, $course, $file, $page = 
     $toolbarsettings->useprintcomments = $pdfworkspace->useprintcomments;
     // 2. Capabilities.
     $capabilities = new stdClass();
+    $capabilities->create = has_capability('mod/pdfworkspace:create', $context);
     $capabilities->viewquestions = has_capability('mod/pdfworkspace:viewquestions', $context);
     $capabilities->viewanswers = has_capability('mod/pdfworkspace:viewanswers', $context);
     $capabilities->viewposts = has_capability('mod/pdfworkspace:viewposts', $context);
@@ -1063,6 +1068,9 @@ function pdfworkspace_set_mainfile($data, $removedocumentids = [], $coursefiles 
         $seen[$key] = true;
         if (isset($bykey[$key])) {
             $document = $bykey[$key];
+            if ($document->contenthash !== $file->get_contenthash()) {
+                $DB->delete_records('pdfworkspace_page_turns', ['documentid' => $document->id]);
+            }
             $document->contenthash = $file->get_contenthash();
             if (!empty($data->instance) && !in_array($document->id, $originaldocumentids)) {
                 $document->sortorder = $nextorder++;
@@ -1085,6 +1093,7 @@ function pdfworkspace_set_mainfile($data, $removedocumentids = [], $coursefiles 
     foreach ($bykey as $key => $document) {
         if (!isset($seen[$key])) {
             $fs->delete_area_files($context->id, 'mod_pdfworkspace', \mod_pdfworkspace\local\pdf_check::REPORT, $document->id);
+            $DB->delete_records('pdfworkspace_page_turns', ['documentid' => $document->id]);
             $DB->delete_records('pdfworkspace_documents', ['id' => $document->id]);
         }
     }
@@ -1389,7 +1398,7 @@ function pdfworkspace_load_overview_questions($activityid, $context, $questionfi
         . "JOIN {pdfworkspace} p ON a.pdfworkspaceid = p.id "
         . "JOIN {course_modules} cm ON p.id = cm.instance "
         . "LEFT JOIN {pdfworkspace_votes} v ON c.id=v.commentid "
-        . "WHERE c.isquestion = 1 AND p.id = ? AND cm.id = ? ";
+        . "WHERE c.isquestion = 1 AND c.askquestion = 1 AND c.visibility <> 'private' AND a.audience <> 'private' AND p.id = ? AND cm.id = ? ";
     if ($questionfilter == 0) {
         $sql = $sql . ' AND c.solved = 0 ';
     }
@@ -2541,8 +2550,9 @@ function pdfworkspace_can_see_comment($comment, $context) {
  * Count how many answers has a question with $annotationid
  * return only answers that the user can see
  */
-function pdfworkspace_count_answers($annotationid, $context) {
+function pdfworkspace_count_answers($annotationid, $context, &$hascorrect = null) {
     global $DB;
+    $hascorrect = false;
     $params = array('isquestion' => 0, 'annotationid' => $annotationid);
     $answers = $DB->get_records('pdfworkspace_comments', $params);
     $count = 0;
@@ -2551,6 +2561,10 @@ function pdfworkspace_count_answers($annotationid, $context) {
 
         if (!pdfworkspace_can_see_comment($answer, $context)) {
             continue;
+        }
+        if ($answer->solved && !$answer->isdeleted && $answer->visibility !== 'private' &&
+                (!$answer->ishidden || has_capability('mod/pdfworkspace:seehiddencomments', $context))) {
+            $hascorrect = true;
         }
         $count++;
     }

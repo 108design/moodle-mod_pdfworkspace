@@ -1,3 +1,11 @@
+## 1.49.2 - 2026-12-30
+
+- Fit portrait pages to the available width and landscape pages to the full view. Rotate a page and keep that orientation across devices for the same account and PDF.
+- Resize the notes panel or collapse it to channel icons. See visible note counts for the current page and adjust the note text size independently.
+- Add a note from a new marking. Select overlapping markings in turn without changing tools.
+- Read replies in a single list and reply from a collapsed note. Mark shared notes as questions, distinguish correct answers from resolved questions and jump to a solution.
+- Existing shared discussions with a recorded resolution or a correct answer retain their question status. Other notes remain available and can be marked as questions individually.
+
 ## 1.43.1 - 2026-12-19
 
 - Complete the copyright and licence metadata in the two accessibility result templates. Functionality and language strings are unchanged.

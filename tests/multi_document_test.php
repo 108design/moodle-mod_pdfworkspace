@@ -61,7 +61,7 @@ class multi_document_test extends \advanced_testcase {
             ]);
             $DB->insert_record('pdfworkspace_comments', $state + [
                 'pdfworkspaceid' => $activity->id, 'annotationid' => $annotation, 'userid' => $author,
-                'content' => 'Question', 'isquestion' => 1, 'visibility' => $audience,
+                'content' => 'Question', 'isquestion' => 1, 'askquestion' => (int)($audience !== 'private'), 'visibility' => $audience,
                 'timecreated' => $now - WEEKSECS * 2, 'timemodified' => $now,
             ]);
             return $annotation;
@@ -74,6 +74,20 @@ class multi_document_test extends \advanced_testcase {
             ]);
         };
 
+        $note = $thread($first, 6, $learner->id, 'public', ['askquestion' => 0]);
+        $entry = $DB->get_record('pdfworkspace_comments', ['annotationid' => $note], '*', MUST_EXIST);
+        $this->setUser($peer);
+        $this->assertFalse(\pdfworkspace_comment::classify($entry, $context, true));
+        $this->setUser($learner);
+        $this->assertFalse(\pdfworkspace_comment::mark_solved($entry->id, $context));
+        $this->assertTrue(\pdfworkspace_comment::classify($entry, $context, true));
+        $this->assertArrayHasKey($note, pdfworkspace_load_overview_questions($activity->id, $context, 2));
+        $this->assertTrue(\pdfworkspace_comment::classify($entry, $context, false));
+        $this->assertArrayNotHasKey($note, pdfworkspace_load_overview_questions($activity->id, $context, 2));
+        $this->assertCount(1, \pdfworkspace_comment::get_questions($activity->id, 6, $context, $first));
+        $entry->visibility = 'private';
+        $this->assertFalse(\pdfworkspace_comment::classify($entry, $context, true));
+
         $answered = $thread($first, 7, $learner->id, 'protected');
         $unanswered = $thread($first, 7, $peer->id);
         $otherpdf = $thread($second, 7, $learner->id);
@@ -85,7 +99,7 @@ class multi_document_test extends \advanced_testcase {
         $earlier = $reply($answered, $teacher->id, $now - 60);
         $reply($answered, $teacher->id, $now - WEEKSECS - 120);
         $reply($answered, $learner->id, $now - 5);
-        $reply($answered, $teacher->id, $now - 4, ['ishidden' => 1]);
+        $reply($answered, $teacher->id, $now - 4, ['ishidden' => 1, 'solved' => $teacher->id]);
         $reply($answered, $teacher->id, $now - 3, ['isdeleted' => 1]);
         $reply($unanswered, $teacher->id, $now - 2, ['visibility' => 'private', 'userid' => $peer->id]);
         $reply($otherpdf, $teacher->id, $now - 1, ['ishidden' => 1]);
@@ -103,6 +117,9 @@ class multi_document_test extends \advanced_testcase {
         $this->assertStringContainsString('questionfilter=3', $dashboard['unansweredurl']);
 
         $this->setUser($learner);
+        $threadrows = \pdfworkspace_comment::read($activity->id, $answered, $context);
+        $this->assertNotEmpty($threadrows);
+        $this->assertEmpty(array_filter(array_column($threadrows, 'solved')));
         $answers = pdfworkspace_get_answers_for_this_user($activity->id, $context, 2, $first);
         $this->assertEquals([$recent, $earlier], array_column($answers, 'answerid'));
         $this->assertSame([], pdfworkspace_get_answers_for_this_user($activity->id, $context, 2, $second));
@@ -154,7 +171,7 @@ class multi_document_test extends \advanced_testcase {
                 'timecreated' => time(),
                 'timemodified' => time(),
                 'visibility' => 'public',
-                'isquestion' => 1,
+                'isquestion' => 1, 'askquestion' => 1,
             ]);
             $answerid = $DB->insert_record('pdfworkspace_comments', (object)[
                 'pdfworkspaceid' => $activity->id, 'annotationid' => $annotationid,

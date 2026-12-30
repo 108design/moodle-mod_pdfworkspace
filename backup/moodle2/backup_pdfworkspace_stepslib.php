@@ -73,7 +73,7 @@ class backup_pdfworkspace_activity_structure_step extends backup_activity_struct
 
                 $comments = new backup_nested_element('comments');
                 $c = array('pdfworkspaceid', 'userid', 'content', 'timecreated', 'timemodified', 'modifiedby', 'visibility',
-                    'isquestion', 'isdeleted', 'ishidden', 'solved');
+                    'isquestion', 'askquestion', 'isdeleted', 'ishidden', 'solved');
                 $comment = new backup_nested_element('comment', array('id'), $c);
 
                     $votes = new backup_nested_element('votes');

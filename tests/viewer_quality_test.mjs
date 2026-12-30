@@ -80,6 +80,7 @@ test('a page becomes loaded only after canvas and text rendering finish', async 
     const context = {
         document: {getElementById: () => page},
         currentAnnotations: [],
+        selectedId: null,
         _PDFJSAnnotate2: {default: {getAnnotations: async () => ({annotations: []}), render: async () => {}}},
         pdfRenderer: {renderTextLayer: () => textDone},
         scalePage: () => null,

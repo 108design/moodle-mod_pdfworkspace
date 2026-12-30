@@ -4,15 +4,23 @@
 
 # PDF Workspace
 
-PDF Workspace brings PDFs, annotations and discussions together in one Moodle course activity. Teachers can share reading material and worksheets while participants ask questions and exchange ideas directly on the page.
+With PDF Workspace, students can ask a question beside the passage they are reading. Teachers and classmates can reply there, and anyone who can see the discussion can jump back to the marked passage.
 
-## PDF reader and annotations
+## Reading and marking PDFs
 
-Several PDFs share one workspace, with document tabs and a searchable document list. Drawing, highlighting, text boxes, pins and area markings support individual notes and discussions about specific passages. The reader also supports PDFs with an opening password.
+Open several PDFs in one Moodle activity and switch between them using tabs or the searchable document list. The viewer fits portrait pages to the available width and shows landscape pages in full. You can also choose a zoom level or rotate a single page. Moodle remembers the rotation for your account across devices. The original PDF stays unchanged. You can also open a PDF that requires a password.
 
-## Discussions and audiences
+## Notes beside the page
 
-Comments can be private, shared with the group or addressed to teaching staff or an individual participant, according to the activity settings. A workspace overview brings together questions, replies, personal posts and reported comments, with links back to the marked page.
+Highlight text, draw, add a text box or place a pin. Select the speech bubble to write a note while the marking is still selected. Notes can be private, shared with the group or addressed to teaching staff or an individual participant, depending on the activity settings. Where markings overlap, click to select the top one. Drag to draw a new marking.
+
+## A sidebar that leaves room for reading
+
+Drag the edge to widen the notes panel or collapse it to a strip of icons. The counters show how many notes you can see on the current page in each channel. You can change the text size in the panel independently of the PDF zoom. On a wide screen you can focus the divider and use the arrow keys to change the width.
+
+## Questions and answers
+
+Mark a shared note as a question when you write it or later. Each discussion keeps replies in a single list. You can reply even when the original note is collapsed. Teachers can mark correct answers, and the person who asked the question can mark it as resolved separately. Where a solution is available, “Resolved” takes readers straight to it. The activity overview lists questions across documents. The overview also links to replies, your own posts and reported comments.
 
 ## Document management
 
@@ -40,34 +48,44 @@ Supports Moodle 4.5–5.3. PDF checks and combined exports require a separately 
 
 ## Privacy
 
-PDFs, markings and comments are stored in Moodle, with Privacy API export and erasure. PDF checks, text preparation and combined exports run locally on the Moodle server.
+PDFs, markings, notes and personal page rotations are stored in Moodle, with Privacy API export and erasure. PDF checks, text preparation and combined exports run locally on the Moodle server.
 
 ## Screenshots
 
 <details>
-<summary>View screenshots (17)</summary>
+<summary>View screenshots (19)</summary>
 
 Click a preview to open the full-size screenshot.
 
 <table>
 <tr>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-reader-discussion.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-reader-discussion.png" width="300" height="142" alt="Read, annotate and discuss a PDF"></a><br>
-<sub>Read, annotate and discuss a PDF</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-reader-discussion.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-reader-discussion.png" width="300" height="137" alt="Follow a question from the marked passage to the correct answer"></a><br>
+<sub>Follow a question from the marked passage to the correct answer</sub>
 </td>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-questions-overview.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-questions-overview.png" width="300" height="142" alt="Find open questions and follow replies across documents"></a><br>
-<sub>Find open questions and follow replies across documents</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-mark-note.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-mark-note.png" width="300" height="136" alt="Collapse the sidebar and start a note from a highlighted passage"></a><br>
+<sub>Collapse the sidebar and start a note from a highlighted passage</sub>
 </td>
 </tr>
 <tr>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.png" width="300" height="45" alt="Scroll through document tabs in a large workspace"></a><br>
-<sub>Scroll through document tabs in a large workspace</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-question.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-question.png" width="300" height="136" alt="Choose who can read a new note and mark it as a question"></a><br>
+<sub>Choose who can read a new note and mark it as a question</sub>
 </td>
 <td align="center" width="50%" valign="middle">
-<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-document-list.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-document-list.png" width="300" height="78" alt="Search the complete document list"></a><br>
-<sub>Search the complete document list</sub>
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-questions-overview.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-questions-overview.png" width="300" height="127" alt="Find questions that are still waiting for a reply"></a><br>
+<sub>Find questions that are still waiting for a reply</sub>
+</td>
+</tr>
+<tr>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-navigation.png" width="300" height="38" alt="Scroll through document tabs without losing the current page"></a><br>
+<sub>Scroll through document tabs without losing the current page</sub>
+</td>
+<td align="center" width="50%" valign="middle">
+<a href="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-document-list.png"><img src="https://raw.githubusercontent.com/108design/moodle-mod_pdfworkspace/main/docs/screenshots/pdf-document-list.png" width="300" height="78" alt="Find a PDF by its filename or display name"></a><br>
+<sub>Find a PDF by its filename or display name</sub>
 </td>
 </tr>
 <tr>

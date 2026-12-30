@@ -60,6 +60,12 @@ class provider implements
      */
     public static function get_metadata(collection $collection): collection {
 
+        $collection->add_database_table('pdfworkspace_page_turns', [
+            'userid' => 'privacy:metadata:pageturns:userid',
+            'documentid' => 'privacy:metadata:pageturns:documentid',
+            'pagenum' => 'privacy:metadata:pageturns:pagenum',
+            'angle' => 'privacy:metadata:pageturns:angle',
+        ], 'privacy:metadata:pageturns');
         $collection->add_database_table('pdfworkspace_lecturers', [
             'pdfworkspaceid' => 'privacy:metadata:lecturers:workspaceid',
             'userid' => 'privacy:metadata:lecturers:userid',
@@ -102,6 +108,7 @@ class provider implements
             'userid' => 'privacy:metadata:pdfworkspace_comments:userid',
             'annotationid' => 'privacy:metadata:pdfworkspace_comments:annotationid',
             'content' => 'privacy:metadata:pdfworkspace_comments:content',
+            'askquestion' => 'privacy:metadata:pdfworkspace_comments:askquestion',
                 ], 'privacy:metadata:pdfworkspace_comments'
         );
         // 2.3 Users can report other users' comments as inappropriate. These reports stored.
@@ -192,6 +199,12 @@ class provider implements
             JOIN {modules} m ON m.id = cm.module AND m.name = :module
             JOIN {pdfworkspace_lecturers} l ON l.pdfworkspaceid = cm.instance
             WHERE l.userid = :userid", ['level' => CONTEXT_MODULE, 'module' => 'pdfworkspace', 'userid' => $userid]);
+        $contextlist->add_from_sql("SELECT DISTINCT ctx.id FROM {context} ctx
+            JOIN {course_modules} cm ON cm.id = ctx.instanceid AND ctx.contextlevel = :level
+            JOIN {modules} m ON m.id = cm.module AND m.name = :module
+            JOIN {pdfworkspace_documents} d ON d.pdfworkspaceid = cm.instance
+            JOIN {pdfworkspace_page_turns} t ON t.documentid = d.id
+            WHERE t.userid = :userid", ['level' => CONTEXT_MODULE, 'module' => 'pdfworkspace', 'userid' => $userid]);
         return $contextlist;
     }
 
@@ -242,7 +255,7 @@ class provider implements
                     (object)['assigned' => true]);
             }
             // Get all questions asked by this user.
-            $sql1 = "SELECT c.content, c.timecreated, c.visibility, d.filename AS documentname
+            $sql1 = "SELECT c.id, c.content, c.askquestion, c.timecreated, c.visibility, d.filename AS documentname
                     FROM {pdfworkspace_comments} c
                     JOIN {pdfworkspace_annotations} a ON a.id = c.annotationid
                     LEFT JOIN {pdfworkspace_documents} d ON d.id = a.documentid
@@ -309,6 +322,9 @@ class provider implements
             $pdfworkspace->mytargetedannotations = $mytargetedannotations;
 
             $scope = ['activity' => $pdfworkspace->id, 'userid' => $userid];
+            $pdfworkspace->pageturns = $DB->get_records_sql("SELECT t.id, t.documentid, t.pagenum, t.angle
+                FROM {pdfworkspace_page_turns} t JOIN {pdfworkspace_documents} d ON d.id = t.documentid
+                WHERE d.pdfworkspaceid = :activity AND t.userid = :userid", $scope);
             $pdfworkspace->myrestrictedmarkings = $DB->get_records_sql("SELECT a.id, a.documentid, a.page, a.tool,
                     a.points, a.label, a.audience, a.recipientid, a.timecreated
                 FROM {pdfworkspace_rstr_marks} a JOIN {pdfworkspace_restricted} d ON d.id = a.documentid
@@ -350,6 +366,7 @@ class provider implements
             \mod_pdfworkspace\local\restricted_markings::delete_document($document->id);
         }
 
+        \mod_pdfworkspace\local\page_turns::delete_for_activity((int)$cm->instance);
         $DB->delete_records('pdfworkspace_lecturers', ['pdfworkspaceid' => $cm->instance]);
 
         // 1. Delete all reports of comments in this annotator.
@@ -405,6 +422,7 @@ class provider implements
 
             $instanceid = $DB->get_field('course_modules', 'instance', ['id' => $context->instanceid], MUST_EXIST);
             $DB->delete_records('pdfworkspace_lecturers', ['pdfworkspaceid' => $instanceid, 'userid' => $userid]);
+            \mod_pdfworkspace\local\page_turns::delete_for_activity((int)$instanceid, [$userid]);
             self::delete_restricted_user_data((int)$instanceid, [$userid]);
             $DB->set_field('pdfworkspace_annotations', 'audience', 'private',
                 ['pdfworkspaceid' => $instanceid, 'recipientid' => $userid]);
@@ -565,6 +583,11 @@ class provider implements
                  WHERE cm.id = :contextid AND $field IS NOT NULL", $params);
         }
 
+        $userlist->add_from_sql('userid', "SELECT DISTINCT t.userid FROM {pdfworkspace_page_turns} t
+            JOIN {pdfworkspace_documents} d ON d.id = t.documentid
+            JOIN {course_modules} cm ON cm.instance = d.pdfworkspaceid
+            JOIN {modules} m ON m.id = cm.module AND m.name = :modulename
+            WHERE cm.id = :contextid", $params);
         $userlist->add_from_sql('userid', "SELECT l.userid FROM {pdfworkspace_lecturers} l
             JOIN {course_modules} cm ON cm.instance = l.pdfworkspaceid
             JOIN {modules} m ON m.id = cm.module AND m.name = :modulename
@@ -673,6 +696,7 @@ class provider implements
         $annotatorid = $annotationinstance->instance;
         $DB->delete_records_select('pdfworkspace_lecturers', "pdfworkspaceid = :workspace AND userid $userinsql",
             ['workspace' => $annotatorid] + $userinparams);
+        \mod_pdfworkspace\local\page_turns::delete_for_activity((int)$annotatorid, $userlist->get_userids());
         self::delete_restricted_user_data((int)$annotatorid, $userlist->get_userids());
 
         // Combine instance + user sql.

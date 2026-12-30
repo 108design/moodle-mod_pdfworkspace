@@ -7,6 +7,7 @@
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * The original MIT notice below remains in force for upstream code.
  */
+import {setupLayout, focusComment, pageGesture, pickAt, pagePoint, turnedSize, orientPage, buildBubble, pageCounts} from 'mod_pdfworkspace/viewer_layout';
 import $ from 'jquery';
 import templates from 'core/templates';
 import notification from 'core/notification';
@@ -69,6 +70,73 @@ export async function init(
 ) {
     adjustPdfworkspaceNavbar();
     initControls();
+    const layout = setupLayout(_documentObject.pdfdocid, _userid);
+    const gesture = pageGesture(document.getElementById('viewer'));
+    const turns = new Map(Object.entries(_documentObject.turns || {}).map(([page, angle]) => [Number(page), Number(angle)]));
+    let savingTurn = Promise.resolve();
+    const saveTurn = (page, angle) => {
+        if (!_documentObject.turntoken) {
+            return;
+        }
+        // Keep successive quarter turns in order even when the network is slow.
+        const body = new URLSearchParams({
+            action: 'turnpage', sesskey: M.cfg.sesskey, documentId: _documentObject.annotatorid,
+            doc: _documentObject.pdfdocid, turntoken: _documentObject.turntoken, page, angle,
+        });
+        savingTurn = savingTurn.then(async() => {
+            const response = await fetch(M.cfg.wwwroot + '/mod/pdfworkspace/action.php', {
+                method: 'POST', body, keepalive: true,
+            });
+            if (!response.ok || !(await response.json()).saved) {
+                throw new Error('Page rotation was not saved');
+            }
+        }).catch(() => {
+            notification.addNotification({message: M.util.get_string('turnsavefailed', 'pdfworkspace'), type: 'error'});
+        });
+    };
+    const placementClicks = new WeakSet();
+    let selectedId = null;
+    let lastPick = null;
+    let commentRequest = 0;
+    let listVersion = 0;
+    let badgeVersion = 0;
+    let badgePage;
+    const label = key => M.util.get_string(key, 'pdfworkspace');
+    const notes = {label, expanded: new Set(), threads: new Set(), openedReplies: new Set(), canCreate: _capabilities.create};
+    const composer = document.querySelector('.pw-composer');
+    const editingNote = () => document.querySelector('.edit-comment-form:not([style*="none"])');
+    const filters = {all: 'All', public: 'Public', private: 'Private', protected: 'Teacher', targeted: 'Targeted'};
+    const addNote = document.querySelector('.pw-add-note');
+    addNote.hidden = !_capabilities.create;
+    // Bootstrap moves title to a tooltip on first use. Preserve the translated name before adding counts.
+    const filterNames = new Map(Object.values(filters).map(id => {
+        const button = document.getElementById('show' + id + 'Comments');
+        return [id, button.getAttribute('aria-label')];
+    }));
+    function drawCounts(counts) {
+        for (const [channel, id] of Object.entries(filters)) {
+            const button = document.getElementById('show' + id + 'Comments');
+            let badge = button.querySelector('.pw-count');
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'pw-count';
+                badge.setAttribute('aria-hidden', 'true');
+                button.append(badge);
+            }
+            const count = counts[channel] || 0;
+            badge.hidden = !count;
+            badge.textContent = String(count);
+            button.setAttribute('aria-label', filterNames.get(id) + (count ? ' · ' + count : ''));
+            button.setAttribute('aria-pressed', button.dataset.active);
+        }
+    }
+    let refreshCounts = () => {};
+
+    const selectMark = node => {
+        document.querySelectorAll('#viewer .pdfworkspace-selected').forEach(el => el.classList.remove('pdfworkspace-selected'));
+        selectedId = node?.getAttribute('data-pdf-annotate-id') || null;
+        node?.classList.add('pdfworkspace-selected');
+    };
     let pdfRenderer;
     try {
         pdfRenderer = await import(M.cfg.wwwroot + '/mod/pdfworkspace/shared/pdf-renderer.mjs?v=20261218-structure');
@@ -178,13 +246,36 @@ export async function init(
                 var documentId = _documentObject.annotatorid; // The id of the pdfworkspace.
                 var actionUrl = 'action.php?doc=' + encodeURIComponent(_documentObject.pdfdocid);
 
+                refreshCounts = () => {
+                    const page = Number(document.getElementById('currentPage').value);
+                    if (page) {
+                        UI.renderQuestions(documentId, page, null, true);
+                    }
+                };
                 var PAGE_HEIGHT = void 0;
                 var RENDER_OPTIONS = {
                     documentId: _documentObject.annotatorid, // The id of the pdfworkspace.
                     documentPath: _documentObject.fullurl, // The path to pdf.
                     pdfDocument: null,
-                    scale: parseFloat(localStorage.getItem(_documentObject.pdfdocid + '/scale'), 10) || 1.0,
-                    rotate: parseInt(localStorage.getItem(_documentObject.pdfdocid + '/rotate'), 10) || 0,
+                    scale: 1,
+                    fit: layout.fit,
+                    resizePage: (page, resize) => {
+                        const number = visiblePageNumber();
+                        const anchor = viewer.children[number - 1];
+                        const before = anchor.getBoundingClientRect().top;
+                        const top = contentWrapper.scrollTop;
+                        const transform = resize();
+                        // Replacing an estimated height above the current page must not move the text.
+                        const delta = anchor.getBoundingClientRect().top - before;
+                        if (delta && page !== anchor) {
+                            contentWrapper.scrollTop = top + delta;
+                        }
+                        if (requestedPosition?.number === number) {
+                            requestedPosition.top = contentWrapper.scrollTop;
+                        }
+                        return transform;
+                    },
+                    turn: number => turns.get(number) || 0,
                 };
 
                 let annotationHistory = null;
@@ -242,9 +333,9 @@ export async function init(
                      * @returns {annotation object} The annotation object with the right id. In case of error an error object returns
                      */
                     addAnnotation(documentId, pageNumber, annotation) {
-                        const audienceSelect = document.getElementById('pdfworkspace-audience');
                         const recipientSelect = document.getElementById('pdfworkspace-recipient');
-                        const audience = annotation.__historyAudience || (audienceSelect ? audienceSelect.value : 'public');
+                        // An unsent draft's recipients belong only to that note.
+                        const audience = annotation.__historyAudience || defaultAudience || 'public';
                         const recipientid = audience === 'targeted' ? (annotation.__historyRecipientid !== undefined
                             ? Number(annotation.__historyRecipientid) : (recipientSelect ? Number(recipientSelect.value) : 0)) : 0;
                         if (audience === 'targeted' && !recipientid) {
@@ -388,8 +479,6 @@ export async function init(
                                 );
                                 if (node) {
                                     node.parentNode.removeChild(node);
-                                    document.querySelector('.comment-list-container').innerHTML = '';
-                                    document.querySelector('.comment-list-form').setAttribute('style', 'display:none');
                                     UI.renderQuestions(documentId, $('#currentPage').val());
                                 }
                             } else if (data.status === 'error' && deletionInfo) {
@@ -412,7 +501,7 @@ export async function init(
                      * @returns {unresolved}
                      */
                     addComment(documentId, annotationId, content, visibility = 'public', isquestion = 0,
-                        audience = '', recipientid = 0) {
+                        audience = '', recipientid = 0, askquestion = false) {
                         var pdfworkspace_addcomment_editoritemid = document.querySelectorAll(
                             '.pdfworkspace_addcomment_editoritemid'
                         )[0].value;
@@ -428,6 +517,7 @@ export async function init(
                                 recipientid: recipientid,
                                 action: 'addComment',
                                 isquestion: isquestion,
+                                askquestion: askquestion ? 1 : 0,
                                 cmid: _cm.id,
                                 pdfworkspace_addcomment_editoritemid: pdfworkspace_addcomment_editoritemid,
                                 sesskey: M.cfg.sesskey,
@@ -437,6 +527,7 @@ export async function init(
                             //TODO compare to data before data.substring
                             data = JSON.parse(data);
                             if (data.status === 'success') {
+                                refreshCounts();
                                 return data;
                             } else if (data.status == -1) {
                                 notification.alert(
@@ -515,6 +606,7 @@ export async function init(
                             }).then(function (data) {
                                 data = JSON.parse(data);
                                 if (data.status === 'success') {
+                                    refreshCounts();
                                     // remove comment from DOM
                                     var child = document.getElementById('comment_' + commentId);
                                     if (child !== null) {
@@ -585,10 +677,6 @@ export async function init(
                                             '[data-pdf-annotate-id="' + data.deleteannotation + '"]'
                                         );
                                         node.parentNode.removeChild(node);
-                                        document.querySelector('.comment-list-container').innerHTML = '';
-                                        document
-                                            .querySelector('.comment-list-form')
-                                            .setAttribute('style', 'display:none');
                                         UI.renderQuestions(documentId, $('#currentPage').val());
                                     }
                                 } else {
@@ -815,42 +903,7 @@ export async function init(
                         }).then(function (data) {
                             data = JSON.parse(data);
                             if (data.status === 'success') {
-                                let i = $('#comment_' + comment.uuid + ' .comment-solve-a i');
-                                let span = $('#comment_' + comment.uuid + ' .comment-solve-a span.menu-action-text');
-                                let img = $('#comment_' + comment.uuid + ' .comment-solve-a img');
-
-                                comment.solved = !comment.solved;
-                                if (comment.isquestion) {
-                                    if (comment.solved) {
-                                        $('#comment_' + comment.uuid + ' .solved').append(
-                                            '<i class="icon fa fa-lock fa-fw solvedquestionicon" title="' +
-                                                M.util.get_string('questionSolved', 'pdfworkspace') +
-                                                '"></i>'
-                                        );
-                                        span.text(M.util.get_string('markUnsolved', 'pdfworkspace'));
-                                    } else {
-                                        $('#comment_' + comment.uuid + ' .solved').empty();
-                                        span.text(M.util.get_string('markSolved', 'pdfworkspace'));
-                                    }
-                                    i.toggleClass('fa-lock');
-                                    i.toggleClass('fa-unlock');
-                                } else {
-                                    // comment is answer
-                                    if (comment.solved) {
-                                        $('#comment_' + comment.uuid + ' .solved').append(
-                                            '<i class="icon fa fa-check fa-fw correctanswericon" title="' +
-                                                M.util.get_string('questionSolved', 'pdfworkspace') +
-                                                '"></i>'
-                                        );
-                                        span.text(M.util.get_string('removeCorrect', 'pdfworkspace'));
-                                        img.attr('src', M.util.image_url('i/completion-manual-n', 'core'));
-                                    } else {
-                                        $('#comment_' + comment.uuid + ' .solved').empty();
-                                        span.text(M.util.get_string('markCorrect', 'pdfworkspace'));
-                                        img.attr('src', M.util.image_url('i/completion-manual-enabled', 'core'));
-                                    }
-                                    $('#comment_' + comment.uuid).toggleClass('correct');
-                                }
+                                notes.changed(comment);
                             } else {
                                 let message = comment.isquestion
                                     ? M.util.get_string('error:closequestion', 'pdfworkspace')
@@ -934,10 +987,16 @@ export async function init(
                         const svg = page && page.querySelector('svg.annotationLayer');
                         if (!svg || page.dataset.loaded !== 'true') { return; }
                         const existing = svg.querySelector('[data-pdf-annotate-id="' + annotation.uuid + '"]');
-                        if (existing) { existing.remove(); }
                         // The bundled append helper exports the function directly (module.exports),
                         // so module 28 exposes that function without a `.default` wrapper.
-                        UI.appendAnnotation(svg, annotation);
+                        const updated = UI.appendAnnotation(svg, annotation);
+                        if (existing && updated) { existing.replaceWith(updated); }
+                        if (updated && selectedId === String(annotation.uuid)) {
+                            selectMark(updated);
+                            if (document.querySelector('#content-wrapper.cursor-edit')) {
+                                UI.createEditOverlay(updated);
+                            }
+                        }
                     }
 
                     function removeAnnotation(annotation) {
@@ -964,6 +1023,10 @@ export async function init(
                     async function remove(annotation) {
                         const result = await adapter.deleteAnnotation(documentId, annotation.uuid, false, true);
                         if (!result || result.status !== 'success') { throw new Error('delete failed'); }
+                        if (selectedId === String(annotation.uuid)) {
+                            UI.destroyEditOverlay();
+                            UI.fireEvent('annotation:blur', null);
+                        }
                         removeAnnotation(annotation);
                     }
 
@@ -1083,7 +1146,10 @@ export async function init(
                  */
                 function visiblePageNumber() {
                     const top = contentWrapper.scrollTop;
-                    if (requestedPosition && Math.abs(top - requestedPosition.top) <= 1) {
+                    // On enlargement the old pages can briefly fit together. Browser clamping
+                    // scrollTop to zero then says nothing about the page the reader selected.
+                    if (requestedPosition && (Math.abs(top - requestedPosition.top) <= 1 ||
+                            contentWrapper.scrollHeight <= contentWrapper.clientHeight + 1)) {
                         return requestedPosition.number;
                     }
                     requestedPosition = null;
@@ -1117,11 +1183,7 @@ export async function init(
                             UI.renderPage(number, RENDER_OPTIONS);
                         }
                     }
-                    if (
-                        visiblePageNum !== oldPageNumber &&
-                        $('.comment-list-form')[0].style.display === 'none' &&
-                        document.querySelector('.comment-list-container p') === null
-                    ) {
+                    if (visiblePageNum !== oldPageNumber) {
                         UI.renderQuestions(documentId, visiblePageNum);
                     }
                     if (!editingPageNumber) {
@@ -1150,22 +1212,9 @@ export async function init(
                 });
 
                 // Add click event to cancel-Button of commentswrapper to close the comments view and load the questions of this page.
-                document.getElementById('commentCancel').addEventListener('click', function (e) {
-                    showFixedAudience(null);
-                    var visiblePageNum = document.getElementById('currentPage').value;
-                    document.querySelector('.comment-list-form').setAttribute('style', 'display:none');
-                    document.getElementById('commentSubmit').value = M.util.get_string('answerButton', 'pdfworkspace');
-                    document.getElementById('id_pdfworkspace_content').value = '';
-                    var editorComment = document.querySelector('#id_pdfworkspace_contenteditable');
-                    if (editorComment) {
-                        editorComment.replaceChildren();
-                    }
-                    window.getSelection()?.removeAllRanges();
-                    document.querySelector('.comment-list-container').innerHTML = '';
-                    // Disable and then enable to delete overlay and directly add the function to create an overlay.
-                    UI.disableEdit();
-                    UI.enableEdit();
-                    UI.renderQuestions(documentId, visiblePageNum);
+                document.getElementById('commentCancel').addEventListener('click', event => {
+                    event.preventDefault();
+                    notes.close(true);
                 });
 
                 // Initialise the print option for printing the document or its discussions.
@@ -1587,9 +1636,18 @@ export async function init(
                  * @returns {undefined}
                  */
                 let pdfDocumentPromise;
+                // Small pages can share a viewport without ever triggering a scroll event.
+                const visiblePages = new IntersectionObserver(entries => {
+                    for (const {target, isIntersecting} of entries) {
+                        if (isIntersecting && target.isConnected && target.dataset.loaded === 'false') {
+                            UI.renderPage(Number(target.dataset.pageNumber), RENDER_OPTIONS);
+                        }
+                    }
+                }, {root: contentWrapper});
                 let renderGeneration = 0;
                 let syncStarted = false;
-                function render() {
+                function render(anchor = null) {
+                    const restoreAction = layout.rememberAction();
                     const generation = ++renderGeneration;
                     pdfDocumentPromise ||= _documentObject.pageimages
                         ? Promise.resolve(pdfRenderer.loadPageImages(_documentObject.pageimages))
@@ -1597,57 +1655,58 @@ export async function init(
                     return pdfDocumentPromise.then(
                             function fulfilled(pdf) {
                                 RENDER_OPTIONS.pdfDocument = pdf;
-                                return pdf.getPage(1).then(function (result) {
+                                return pdf.getPage(_page).then(function (result) {
                                     if (generation !== renderGeneration) { return; }
-                                    let rotate = result.rotate;
-                                    RENDER_OPTIONS.rotate =
-                                        parseInt(localStorage.getItem(_documentObject.pdfdocid + '/rotate'), 10) || rotate;
+                                    const rotation = result.rotate || 0;
+                                    const natural = turnedSize(result.getViewport({scale: 1, rotation}), RENDER_OPTIONS.turn(_page));
+                                    RENDER_OPTIONS.scale = layout.fit(natural);
+                                    PAGE_HEIGHT = natural.height * RENDER_OPTIONS.scale;
 
                                     requestedPosition = null;
+                                    visiblePages.disconnect();
                                     viewer.innerHTML = '';
                                     NUM_PAGES = pdf.numPages;
                                     for (var i = 0; i < NUM_PAGES; i++) {
                                         var page = UI.createPage(i + 1);
+                                        page.style.height = PAGE_HEIGHT + 'px';
+                                        if (document.querySelector('.toolbar .hideComments').getAttribute('aria-pressed') === 'true') {
+                                            page.querySelector('.annotationLayer').style.display = 'none';
+                                        }
                                         viewer.appendChild(page);
                                     }
+                                    // Keep the intended page while a second resize may still be pending.
+                                    scrollToPage(_page);
                                     return UI.renderPage(_page, RENDER_OPTIONS, true).then(function (_ref) {
                                         if (!_ref || generation !== renderGeneration) { return; }
-                                        var _ref2 = _slicedToArray(_ref, 2);
-
-                                        var pdfPage = _ref2[0];
-                                        var annotations = _ref2[1];
-                                        var viewport = pdfPage.getViewport({
-                                            scale: RENDER_OPTIONS.scale,
-                                            rotation: RENDER_OPTIONS.rotate,
-                                        });
-                                        PAGE_HEIGHT = viewport.height;
-
-                                        //Set the right page height to every nonseen page to calculate the current seen page better during scrolling
-                                        document.querySelectorAll('#viewer .page[data-loaded="false"]').forEach(function (elem) {
-                                            elem.style.height = PAGE_HEIGHT + 'px';
-                                        });
-
-                                        if (!$('.path-mod-pdfworkspace').first().hasClass('fullscreenWrapper')) {
-                                            var pageheight100 = pdfPage.getViewport({
-                                                scale: 1,
-                                                rotation: 0,
-                                            }).height;
-                                            $('#body-wrapper').css('height', pageheight100 + 40);
+                                        if (anchor && Number(oldPageNumber) !== Number(_page)) {
+                                            UI.renderQuestions(documentId, _page);
                                         }
-                                        currentPageInput.value = _page;
+                                        if (!editingPageNumber) {
+                                            currentPageInput.value = _page;
+                                        }
                                         currentPageInput.max = NUM_PAGES;
                                         oldPageNumber = _page;
                                         setReadingPage(_page);
                                         document.getElementById('sumPages').innerHTML = NUM_PAGES;
 
                                         //pick annotation, if the annotation id has been passed
-                                        if (_annoid !== null) {
+                                        if (anchor) {
+                                            scrollToPage(_page);
+                                            const active = viewer.children[_page - 1];
+                                            contentWrapper.scrollTop += anchor.fraction * active.offsetHeight;
+                                            requestedPosition = {number: _page, top: contentWrapper.scrollTop};
+                                        } else if (_annoid !== null) {
+                                            UI.renderQuestions(documentId, _page, null, true);
                                             UI.pickAnnotation(_page, _annoid, _commid);
                                         } else {
                                             scrollToPage(_page);
-                                            UI.renderAllQuestions(documentId, _page);
+                                            UI.renderQuestions(documentId, _page);
                                         }
 
+                                        for (const item of viewer.children) {
+                                            visiblePages.observe(item);
+                                        }
+                                        restoreAction();
                                         if (!syncStarted) {
                                             syncStarted = true;
                                             setTimeout(UI.loadNewAnnotations, 5000);
@@ -1679,7 +1738,6 @@ export async function init(
                 //initialize button allQuestions
                 (function () {
                     document.querySelector('#allQuestions').addEventListener('click', function () {
-                        showFixedAudience(null);
                         UI.renderAllQuestions(documentId);
                     });
                 })();
@@ -1687,7 +1745,6 @@ export async function init(
                 //initialize button questionsOnThisPage
                 (function () {
                     document.querySelector('#questionsOnThisPage').addEventListener('click', function () {
-                        showFixedAudience(null);
                         var pageNumber = document.getElementById('currentPage').value;
                         UI.renderQuestions(documentId, pageNumber, 1);
                     });
@@ -1704,8 +1761,7 @@ export async function init(
                     };
                     visibilityButtons.forEach(btn => {
                         btn.addEventListener('click', function () {
-                            if(btn.getAttribute('data-active') === 'false'){
-                                showFixedAudience(null);
+                            if (btn.dataset.active === 'false' || document.getElementById('questionsOnThisPage').style.display !== 'none') {
                                 clearActiveAttribute(visibilityButtons);
                                 btn.setAttribute('data-active', true);
                                 const pageNumber = document.getElementById('currentPage').value;
@@ -2045,92 +2101,39 @@ export async function init(
                             target = e.target.parentElement;
                         }
                         if (target.nodeName === 'BUTTON' && target.hasAttribute('data-tooltype')) {
-                            //Only setActiveToolbarItem if the button is not disabled! (It is disables, if the annotations are hidden)
                             if (!target.disabled) {
-                                const audienceSelect = document.getElementById('pdfworkspace-audience');
-                                const recipientSelect = document.getElementById('pdfworkspace-recipient');
-                                if (audienceSelect) {
-                                    audienceSelect.value = defaultAudience;
-                                }
-                                if (recipientSelect) {
-                                    recipientSelect.value = '0';
-                                }
-                                showFixedAudience(null);
+                                lastPick = null;
+                                selectMark(null);
                                 setActiveToolbarItem(target.getAttribute('data-tooltype'), target);
                             }
-                        }
-                        //clear right side (comment-wrapper), if there are comments of an annotation
-                        var form = document.querySelector('.comment-list-form');
-                        if (form.style.display !== 'none') {
-                            form.style.display = 'none';
-                            document.querySelector('.comment-list-container').innerHTML = '';
-                            showFixedAudience(null);
                         }
                     }
                     document.querySelector('.toolbar').addEventListener('click', handleToolbarClick);
                 })(); //end Toolbar buttons
 
-                // Scale
-
-                (function () {
-                    function setScaleRotate(scale, rotate) {
-                        scale = parseFloat(scale, 10);
-                        rotate = parseInt(rotate, 10);
-
-                        if (RENDER_OPTIONS.scale !== scale || RENDER_OPTIONS.rotate !== rotate) {
-                            RENDER_OPTIONS.scale = scale;
-                            RENDER_OPTIONS.rotate = rotate;
-
-                            localStorage.setItem(_documentObject.pdfdocid + '/scale', RENDER_OPTIONS.scale);
-                            localStorage.setItem(_documentObject.pdfdocid + '/rotate', RENDER_OPTIONS.rotate % 360);
-                            _page = parseInt(document.getElementById('currentPage').value);
-
-                            let loader = document.createElement('div');
-                            loader.id = 'loader';
-
-                            document.body.appendChild(loader);
-                            render().finally(function () {
-                                loader.remove();
-                            });
-                        }
-                    }
-
-                    function handleScaleChange(e) {
-                        setScaleRotate(e.target.value, RENDER_OPTIONS.rotate);
-                    }
-
-                    function handleRotateCWClick() {
-                        setScaleRotate(RENDER_OPTIONS.scale, RENDER_OPTIONS.rotate + 90);
-                    }
-
-                    function handleRotateCCWClick() {
-                        setScaleRotate(RENDER_OPTIONS.scale, RENDER_OPTIONS.rotate - 90);
-                    }
-
-                    document.querySelector('.toolbar select.scale').value = RENDER_OPTIONS.scale;
-
-                    // Add eventHandlers to select and +/- Button for scaling
-                    $('.toolbar select.scale').change(handleScaleChange);
-
-                    let options = document.querySelector('.toolbar select.scale').options.length;
-                    document.querySelector('.toolbar #scalePlus').addEventListener('click', function () {
-                        handleScaleButton(1);
+                // Preserve the page, relative reading position and current discussion on refit.
+                document.getElementById('pdfworkspace-turn').addEventListener('click', () => {
+                    if (!NUM_PAGES || !viewer.firstElementChild) { return; }
+                    _page = visiblePageNumber();
+                    const angle = (RENDER_OPTIONS.turn(_page) + 90) % 360;
+                    turns.set(_page, angle);
+                    saveTurn(_page, angle);
+                    lastPick = null;
+                    render({fraction: 0}).then(() => {
+                        const status = document.getElementById('pdfworkspace-position');
+                        status.textContent = viewer.dataset.page + ' ' + _page + ' / ' + NUM_PAGES + ', ' + angle + '°';
                     });
-                    document.querySelector('.toolbar #scaleMinus').addEventListener('click', function () {
-                        handleScaleButton(-1);
-                    });
-
-                    function handleScaleButton(value) {
-                        let index = document.querySelector('.toolbar select.scale').selectedIndex + value;
-                        if (index >= 0 && index < options) {
-                            document.querySelector('.toolbar select.scale').selectedIndex = index;
-                        }
-                        $('.toolbar select.scale').change();
-                        setTimeout(function () {
-                            document.getElementById('pdfworkspace_cursor').click();
-                        }, 100);
+                });
+                layout.observe(() => {
+                    if (!NUM_PAGES || !viewer.firstElementChild) {
+                        return;
                     }
-                })(); //end scale rotate
+                    _page = visiblePageNumber();
+                    const current = viewer.children[_page - 1];
+                    const offset = contentWrapper.getBoundingClientRect().top - current.getBoundingClientRect().top;
+                    const fraction = Math.max(0, offset / Math.max(1, current.offsetHeight));
+                    render({fraction});
+                }, () => Number(viewer.children[visiblePageNumber() - 1]?.dataset.scale) || RENDER_OPTIONS.scale);
 
                 // Hide/Show annotations Button
                 (function () {
@@ -2205,15 +2208,9 @@ export async function init(
 
                     $('#nextPage').click(function () {
                         jumpToPage((oldPageNumber ?? _page) + 1);
-                        setTimeout(function () {
-                            document.getElementById('pdfworkspace_cursor').click();
-                        }, 100);
                     });
                     $('#prevPage').click(function () {
                         jumpToPage((oldPageNumber ?? _page) - 1);
-                        setTimeout(function () {
-                            document.getElementById('pdfworkspace_cursor').click();
-                        }, 100);
                     });
                 })();
 
@@ -2236,23 +2233,17 @@ export async function init(
                         recipient.hidden = inThread || select.value !== 'targeted';
                     }
                 }
+                const ask = document.getElementById('pw-ask-question');
+                const syncAsk = () => {
+                    ask.disabled = composer.dataset.reply === 'true' || composer.dataset.channel === 'private';
+                    ask.closest('label').hidden = ask.disabled;
+                    if (ask.disabled) { ask.checked = false; }
+                };
                 $('#pdfworkspace-audience').on('change', function () {
                     showFixedAudience(null);
+                    composer.dataset.channel = this.value;
+                    syncAsk();
                 });
-
-                const audienceControl = document.querySelector('#comment-wrapper > .pdfworkspace-audience');
-                const audienceCommentForm = document.querySelector('#comment-wrapper .comment-list-form');
-                if (audienceControl && audienceCommentForm) {
-                    const syncAudienceWithComposer = () => {
-                        audienceControl.hidden = getComputedStyle(audienceCommentForm).display === 'none';
-                    };
-                    new MutationObserver(syncAudienceWithComposer).observe(audienceCommentForm, {
-                        attributes: true,
-                        attributeFilter: ['style', 'class'],
-                    });
-                    syncAudienceWithComposer();
-                }
-
                 // Comment annotations.
                 (function (window, document) {
                     var commentList = document.querySelector('#comment-wrapper .comment-list-container'); // to be found in index.php
@@ -2263,81 +2254,93 @@ export async function init(
                         var type = target.getAttribute('data-pdf-annotate-type');
                         return ['point', 'highlight', 'area', 'strikeout', 'drawing', 'textbox'].indexOf(type) > -1;
                     }
-
-                    /*
-                     * Function inserts a comment into the HTML DOM for display.
-                     * A comment consists of its content as well as a delete button, wrapped up in a shared div.
-                     *
-                     * @return {Element}
-                     */
-                    function insertComments(comments, markCommentid = undefined) {
-                        if (!comments) {
-                            return false;
-                        }
-                        if (!comments.comments) {
-                            comments = { comments: [comments] };
-                        }
-
-                        (function (templates, data) {
-                            if (data.comments.length === 0) {
-                                commentList.innerHTML = '';
-                            } else if (data.comments[0] !== false) {
-                                templates
-                                    .render('mod_pdfworkspace/comment', data)
-                                    .then(function (html, js) {
-                                        if (data.comments.length === 1 && !data.comments[0].isquestion) {
-                                            $('.comment-list-container').append(html);
-                                        } else {
-                                            return templates.replaceNodeContents('.comment-list-container', html, js);
-                                        }
-                                    })
-                                    .then(function () {
-                                        data.comments.forEach(function (comment) {
-                                            createVoteHandler(comment);
-                                            createEditFormHandler(comment);
-                                            createSubscriptionHandler(comment);
-                                            createHideHandler(comment);
-                                            createDeleteHandler(comment);
-                                            createSolvedHandler(comment);
-                                            let pattern = $('#searchPattern').val();
-                                            if (
-                                                pattern !== '' &&
-                                                comment.content.search(new RegExp(pattern, 'i')) !== -1
-                                            ) {
-                                                $('#comment_' + comment.uuid).addClass('mark');
-                                            }
-
-                                            let selector = '#comment_' + comment.uuid + ' .chat-message-text p';
-                                            let element = document.querySelector(selector);
-                                            //renderMathJax(element);
-                                        });
-
-                                        //if the target has the attribute markCommentid a specific comment should be marked with an red border.
-                                        //after 3 sec the border should disappear.
-                                        if (markCommentid !== undefined && markCommentid !== null) {
-                                            const selectedComment = document.getElementById('comment_' + markCommentid);
-                                            if (selectedComment) {
-                                                selectedComment.classList.add('mark');
-                                                selectedComment.scrollIntoView({block: 'nearest'});
-                                            }
-                                            setTimeout(function () {
-                                                selectedComment?.classList.remove('mark');
-                                            }, 3000);
-                                        }
-                                    })
-                                    .catch(notification.exception);
+                    notes.error = () => notification.addNotification({message: label('error:getComments'), type: 'error'});
+                    notes.locate = question => {
+                        const number = Number(question.page);
+                        const page = document.getElementById('pageContainer' + number);
+                        if (!page) { return; }
+                        const frame = document.getElementById('content-wrapper');
+                        frame.scrollTop = page.offsetTop;
+                        const locate = tries => {
+                            const target = page.querySelector('[data-pdf-annotate-id="' +
+                                Number(question.annotationid) + '"]');
+                            if (!target) {
+                                if (tries) { setTimeout(() => locate(tries - 1), 150); }
+                                return;
                             }
-                        })(templates, comments);
+                            target.scrollIntoView({block: 'center', inline: 'nearest'});
+                            selectMark(target);
+                        };
+                        locate(30);
+                    };
+                    notes.fetch = async id => {
+                        const data = await _2.default.getStoreAdapter().getComments(documentId, id);
+                        const box = document.createElement('template');
+                        box.innerHTML = await templates.render('mod_pdfworkspace/comment', data);
+                        return {data, nodes: Array.from(box.content.children)};
+                    };
+                    notes.bindVote = createVoteHandler;
+                    notes.bind = comment => {
+                        if (!Number(comment.isquestion)) { createVoteHandler(comment); }
+                        createEditFormHandler(comment);
+                        createSubscriptionHandler(comment);
+                        createHideHandler(comment);
+                        createDeleteHandler(comment);
+                        createSolvedHandler(comment);
+                    };
+                    const pageNow = () => Number(document.getElementById('currentPage').value);
+                    const refresh = () => UI.renderQuestions(documentId, pageNow());
+                    const finishEdit = form => {
+                        form.style.display = 'none';
+                        form.closest('.pw-bubble').querySelector('#comment_' + form.id.slice(4) + ' .pw-menu').focus();
+                        if (notes.deferred) {
+                            notes.deferred = false;
+                            refresh();
+                        }
+                    };
+                    const editorText = (form, field) => (form.querySelector('iframe')?.contentDocument?.body?.innerHTML ??
+                        document.getElementById(field + 'editable')?.innerHTML ?? document.getElementById(field)?.value ?? '').trim();
+                    const busy = notes.busy = () => {
+                        const edit = editingNote();
+                        if (!edit && composer.hidden) { return false; }
+                        notification.addNotification({message: label('finishnote'), type: 'warning'});
+                        (edit || composer).scrollIntoView({block: 'nearest'});
+                        focusComment(edit || commentForm, _editorSettings.active_editor);
                         return true;
-                    }
-
+                    };
+                    const reveal = (id, comment, page) => {
+                        const channel = document.querySelector('.comment-visibility-button[data-active="true"]');
+                        if (channel && channel.id !== 'showAllComments' && !document.querySelector('[data-note="' + id + '"]')) {
+                            channel.dataset.active = 'false';
+                            document.getElementById('showAllComments').dataset.active = 'true';
+                        }
+                        $('#searchPattern').val('');
+                        notes.pending = {id, comment};
+                        UI.renderQuestions(documentId, page);
+                    };
+                    notes.changed = comment => {
+                        notes.focusMenu = Number(comment.uuid);
+                        refresh();
+                    };
                     function createSolvedHandler(comment) {
-                        var button = $('#comment_' + comment.uuid + ' .comment-solve-a');
-                        var i = $('#comment_' + comment.uuid + ' .comment-solve-a i');
-                        var span = $('#comment_' + comment.uuid + ' .comment-solve-a span.menu-action-text');
-                        var img = $('#comment_' + comment.uuid + ' .comment-solve-a img');
-                        button.click(function (e) {
+                        const row = $('#comment_' + comment.uuid);
+                        row.find('.comment-solve-a').click(function () {
+                            if (editingNote()) { busy(); return; }
                             _2.default.getStoreAdapter().markSolved(RENDER_OPTIONS.documentId, comment);
+                        });
+                        row.find('.comment-classify-a').click(async function () {
+                            if (editingNote()) { busy(); return; }
+                            try {
+                                const data = await $.ajax({
+                                    type: 'POST', url: actionUrl, dataType: 'json',
+                                    data: {action: 'classify', documentId, commentid: comment.uuid,
+                                        enabled: Number(comment.askquestion) ? 0 : 1, sesskey: M.cfg.sesskey},
+                                });
+                                if (data.status !== 'success') { throw new Error('Status unchanged'); }
+                                notes.changed(comment);
+                            } catch (error) {
+                                notification.addNotification({message: label('error:classifynote'), type: 'error'});
+                            }
                         });
                     }
 
@@ -2393,9 +2396,8 @@ export async function init(
                         });
                     }
 
-                    function createVoteHandler(comment) {
-                        // Create an element for click.
-                        var likeButton = $('#comment_' + comment.uuid + ' .comment-like-a');
+                    function createVoteHandler(comment, control) {
+                        const likeButton = control ? $(control) : $('#comment_' + comment.uuid + ' .comment-like-a');
                         if (comment.isdeleted == 1 || !comment.usevotes) {
                             likeButton.attr('disabled', 'disabled');
                             likeButton.css('visibility', 'hidden');
@@ -2416,9 +2418,8 @@ export async function init(
                                         console.error(M.util.get_string('error:voteComment', 'pdfworkspace'));
                                     } else {
                                         // Update number of votes and disable button.
-                                        var voteDiv = document.querySelector(
-                                            'div#comment_' + comment.uuid + ' div.wrappervotessolved'
-                                        );
+                                        const voteDiv = likeButton[0].closest('.wrappervotessolved');
+                                        if (!voteDiv) { return; }
                                         var button = voteDiv.querySelector('button');
                                         var img = button.querySelector('i');
                                         var div = voteDiv.querySelector('.countVotes');
@@ -2442,6 +2443,7 @@ export async function init(
                                                 ' ' +
                                                 M.util.get_string('likeCountAnswer', 'pdfworkspace');
                                         }
+                                        button.setAttribute('aria-label', button.title);
                                     }
                                 });
                         });
@@ -2483,6 +2485,7 @@ export async function init(
                         var editButton = $('#editButton' + comment.uuid);
                         // Add an event handler to the click element that opens a textarea and fills it with the current comment.
                         editButton.click(function (e) {
+                            if (busy()) { return; }
                             UI.loadEditor('edit', comment.uuid, handleClickIfEditorExists);
                             function handleClickIfEditorExists() {
                                 // Add an event handler to the form for submitting any changes to the database.
@@ -2491,13 +2494,7 @@ export async function init(
                                     let editTextarea = document.getElementById(`editarea${comment.uuid}`);
                                     let editAreaEditable = document.getElementById(`editarea${comment.uuid}editable`);
                                     let chatMessage = document.getElementById(`chatmessage${comment.uuid}`);
-
-                                    let newContent = editTextarea.value.trim(); // If atto editor is used.
-                                    var iframe = document.getElementById('myarea_ifr'); // If tinymce editor is used.
-                                    if (iframe) {
-                                        let editorArea = iframe.contentWindow.document.getElementById('tinymce');
-                                        newContent = editorArea.innerHTML;
-                                    }
+                                    let newContent = editorText(editForm, editTextarea.id);
                                     if (newContent.length === 0) {
                                         // Should be more than one character, otherwise it should not be saved.
                                         notification.addNotification({
@@ -2506,7 +2503,7 @@ export async function init(
                                         });
                                     } else if (newContent === comment.displaycontent) {
                                         // No changes.
-                                        editForm.style.display = 'none';
+                                        finishEdit(editForm);
                                         chatMessage.innerHTML = comment.displaycontent;
                                         //renderMathJax(chatMessage);
                                     } else {
@@ -2516,7 +2513,7 @@ export async function init(
                                             .editComment(documentId, comment.uuid, newContent, editForm)
                                             .then(function (data) {
                                                 if (data.status === 'success') {
-                                                    editForm.style.display = 'none';
+                                                    finishEdit(editForm);
                                                     $(`edit_comment_editor_wrapper_${comment.uuid}`).remove();
                                                     if (data.modifiedby) {
                                                         $('#comment_' + comment.uuid + ' .edited').html(
@@ -2539,7 +2536,8 @@ export async function init(
                                                     chatMessage.innerHTML = newContent;
                                                     comment.content = newContent;
                                                     comment.displaycontent = newContent;
-                                                    editTextarea = newContent;
+                                                    document.getElementById('comment_' + comment.uuid).querySelector('.pw-preview').textContent =
+                                                        chatMessage.textContent.trim();
                                                     //renderMathJax(chatMessage);
                                                     notification.addNotification({
                                                         message: M.util.get_string(
@@ -2568,11 +2566,11 @@ export async function init(
                                 };
 
                                 let cancelBtn = $('#editCommentCancel_' + comment.uuid);
-                                cancelBtn.click(function (e) {
+                                cancelBtn.off('click').click(function (e) {
                                     let editTextarea = document.getElementById(`editarea${comment.uuid}`);
                                     let editAreaEditable = document.getElementById(`editarea${comment.uuid}editable`);
                                     let chatMessage = document.getElementById(`chatmessage${comment.uuid}`);
-                                    editForm.style.display = 'none';
+                                    finishEdit(editForm);
                                     editTextarea.innerHTML = '';
                                     editTextarea.innerHTML = comment.displaycontent;
                                     if (editAreaEditable) {
@@ -2629,15 +2627,8 @@ export async function init(
                                                 var node = document.querySelector(
                                                     '[data-pdf-annotate-id="' + args.annotation + '"]'
                                                 );
-                                                var visiblePageNum =
-                                                    node.parentNode.getAttribute('data-pdf-annotate-page');
-                                                node.parentNode.removeChild(node);
-                                                // Not possible to enter new comments.
-                                                document.querySelector('.comment-list-container').innerHTML = '';
-                                                document
-                                                    .querySelector('.comment-list-form')
-                                                    .setAttribute('style', 'display:none');
-                                                UI.renderQuestions(documentId, visiblePageNum);
+                                                node?.remove();
+                                                refresh();
                                             }
                                         },
                                         function (err) {
@@ -2653,251 +2644,179 @@ export async function init(
                                     .getStoreAdapter()
                                     .deleteComment(RENDER_OPTIONS.documentId, args.uuid)
                                     .then(function (data) {
-                                        // If comment was answered so that it is not completly deleted but displayed as deleted.
-                                        // If question: Close   If answer: Remove marking as correct
-                                        if (
-                                            data.wasanswered &&
-                                            ((comment.isquestion && !comment.solved) ||
-                                                (!comment.isquestion && comment.solved))
-                                        ) {
-                                            _2.default.getStoreAdapter().markSolved(RENDER_OPTIONS.documentId, args);
-                                        }
+                                        refresh();
                                     });
                             }
                         }
                     }
-
-                    /**
-                     * This function is called, when an annotation is clicked. The corresponding comments are rendered and a form to submit a comment.
-                     * @param {type} target
-                     * @returns {undefined}
-                     */
-                    function handleAnnotationClick(target) {
-                        if (supportsComments(target)) {
-                            (function () {
-                                var documentId = target.parentNode.getAttribute('data-pdf-annotate-document');
-                                var annotationId = target.getAttribute('data-pdf-annotate-id');
-
-                                _2.default
-                                    .getStoreAdapter()
-                                    .getComments(documentId, annotationId)
-                                    .then(function (comments) {
-                                        if (!comments || !Array.isArray(comments.comments)) {
-                                            throw new Error('Invalid comment response');
-                                        }
-                                        var title;
-                                        var firstComment = comments.comments[0];
-                                        if (comments.canchangeaudience && !firstComment) {
-                                            const audienceSelect = document.getElementById('pdfworkspace-audience');
-                                            const recipientSelect = document.getElementById('pdfworkspace-recipient');
-                                            if (audienceSelect) {
-                                                audienceSelect.value = comments.audience;
-                                            }
-                                            if (recipientSelect) {
-                                                recipientSelect.value = String(comments.recipientid || 0);
-                                            }
-                                            showFixedAudience(null);
-                                        } else {
-                                            showFixedAudience(comments.audiencelabel);
-                                        }
-                                        var threadVisibility = firstComment ? firstComment.visibility :
-                                            (comments.audience === 'public' || comments.audience === 'private' ?
-                                                comments.audience : 'protected');
-                                        if (threadVisibility == 'protected') {
-                                            title = M.util.get_string('protected_comments', 'pdfworkspace');
-                                            $('#protectedDiv').hide();
-                                            $('#anonymousDiv').hide();
-                                            $('#privateDiv').hide();
-                                            $('#id_pdfworkspace_contenteditable').attr(
-                                                'placeholder',
-                                                M.util.get_string('add_protected_comment', 'pdfworkspace')
-                                            );
-                                        } else if (threadVisibility == 'private') {
-                                            title = M.util.get_string('private_comments', 'pdfworkspace');
-                                            $('#privateDiv').hide();
-                                            $('#protectedDiv').hide();
-                                            $('#anonymousDiv').hide();
-                                            $('#id_pdfworkspace_contenteditable').attr(
-                                                'placeholder',
-                                                M.util.get_string('add_private_comment', 'pdfworkspace')
-                                            );
-                                        } else {
-                                            title = M.util.get_string('public_comments', 'pdfworkspace');
-                                            $('#privateDiv').hide();
-                                            $('#protectedDiv').hide();
-                                            $('#anonymousDiv').show();
-                                            $('#id_pdfworkspace_contenteditable').attr(
-                                                'placeholder',
-                                                M.util.get_string('addAComment', 'pdfworkspace')
-                                            );
-                                        }
-
-                                        $('#comment-wrapper h4')[0].innerHTML = title;
-                                        commentList.innerHTML = '';
-                                        commentForm.style.display = 'inherit';
-                                        document.getElementById('commentSubmit').value = firstComment ?
-                                            M.util.get_string('answerButton', 'pdfworkspace') :
-                                            M.util.get_string('firstCommentButton', 'pdfworkspace');
-
-                                        var button1 = document.getElementById('allQuestions'); // to be found in index template
-                                        button1.style.display = 'inline';
-                                        var button2 = document.getElementById('questionsOnThisPage'); // to be found in index template
-                                        button2.style.display = 'inline';
-
-                                        commentForm.onsubmit = function (e) {
-                                            document.querySelector('#commentSubmit').disabled = true;
-                                            var commentVisibility = threadVisibility;
-                                            // The first optional comment opens the thread, even if the
-                                            // annotation was saved earlier without a comment.
-                                            var isquestion = comments.comments.length === 0 ? 1 : 0;
-                                            const audienceSelect = document.getElementById('pdfworkspace-audience');
-                                            const recipientSelect = document.getElementById('pdfworkspace-recipient');
-                                            const requestedaudience = isquestion && comments.canchangeaudience && audienceSelect ?
-                                                audienceSelect.value : '';
-                                            const requestedrecipient = requestedaudience === 'targeted' && recipientSelect ?
-                                                Number(recipientSelect.value) : 0;
-                                            if (requestedaudience === 'targeted' && !requestedrecipient) {
-                                                notification.addNotification({
-                                                    message: M.util.get_string('error:annotationrecipient', 'pdfworkspace'),
-                                                    type: 'error',
-                                                });
-                                                document.querySelector('#commentSubmit').disabled = false;
-                                                return false;
-                                            }
-                                            var textarea = document.getElementById('id_pdfworkspace_content');
-                                            var commentContentElements = textarea.value.trim();
-                                            if (commentContentElements.length === 0) {
-                                                //should be more than one character, otherwise it should not be saved.
-                                                notification.addNotification({
-                                                    message: M.util.get_string('min0Chars', 'pdfworkspace'),
-                                                    type: 'error',
-                                                });
-                                                document.querySelector('#commentSubmit').disabled = false;
-                                                return false;
-                                            }
-
-                                            Promise.resolve(_2.default
-                                                .getStoreAdapter()
-                                                .addComment(
-                                                    documentId,
-                                                    annotationId,
-                                                    commentContentElements,
-                                                    commentVisibility,
-                                                    isquestion,
-                                                    requestedaudience,
-                                                    requestedrecipient
-                                                ))
-                                                .then(function (response) {
-                                                    if (!response || response.status === '-1') {
-                                                        return;
-                                                    }
-                                                    var fn = (response) => insertComments(response);
-                                                    UI.loadEditor('add', 0, fn, response);
-                                                    if (isquestion) {
-                                                        comments.comments = [response.comments ? response.comments[0] : response];
-                                                        document.getElementById('commentSubmit').value =
-                                                            M.util.get_string('answerButton', 'pdfworkspace');
-                                                        if (requestedaudience && audienceSelect) {
-                                                            let label = audienceSelect.selectedOptions[0].textContent;
-                                                            if (requestedaudience === 'targeted' && recipientSelect) {
-                                                                label += ': ' + recipientSelect.selectedOptions[0].textContent;
-                                                            }
-                                                            showFixedAudience(label);
-                                                        }
-                                                    }
-                                                })
-                                                .catch(function (err) {
-                                                    notification.addNotification({
-                                                        message: M.util.get_string('error:addComment', 'pdfworkspace'),
-                                                        type: 'error',
-                                                    });
-                                                    console.error(
-                                                        M.util.get_string('error:addComment', 'pdfworkspace')
-                                                    );
-                                                })
-                                                .finally(function () {
-                                                    document.querySelector('#commentSubmit').disabled = false;
-                                                });
-
-                                            return false; // Prevents page reload via POST to enable asynchronous loading
-                                        };
-
-                                        var params = { comments: comments, markCommentid: target.markCommentid };
-                                        var fn = (params) => {
-                                            var comments = params.comments;
-                                            var markCommentid = params.markCommentid;
-                                            //render comments
-                                            insertComments(comments, markCommentid);
-                                        };
-                                        UI.loadEditor('add', 0, fn, params);
-                                    })
-                                    .catch(function (err) {
-                                        commentList.innerHTML = '';
-                                        commentForm.style.display = 'none';
-                                        commentForm.onsubmit = null;
-                                        showFixedAudience(null);
-                                        showCommentLoadError(target);
-                                    });
-                            })();
-                        } else {
-                            // Drawing or textbox
-                            (function () {
-                                var documentId = target.parentNode.getAttribute('data-pdf-annotate-document');
-                                var annotationId = target.getAttribute('data-pdf-annotate-id');
-
-                                _2.default
-                                    .getStoreAdapter()
-                                    .getInformation(documentId, annotationId)
-                                    .then(function (annotation) {
-                                        UI.hideLoader();
-                                        commentList.innerHTML = '';
-                                        commentForm.style.display = 'none';
-                                        commentForm.onsubmit = null;
-
-                                        var button1 = document.getElementById('allQuestions'); // to be found in index template
-                                        button1.style.display = 'inline';
-                                        var button2 = document.getElementById('questionsOnThisPage'); // to be found in index template
-                                        button2.style.display = 'inline';
-
-                                        //render comments
-                                        insertComments(annotation);
-                                    })
-                                    .catch(function (err) {
-                                        commentList.innerHTML = '';
-                                        commentForm.style.display = 'none';
-                                        commentForm.onsubmit = null;
-                                        showFixedAudience(null);
-                                        showCommentLoadError(target);
-                                    });
-                            })();
+                    let selection = 0;
+                    layout.openComment = target => handleAnnotationClick(target);
+                    async function handleAnnotationClick(target) {
+                        if (!target?.isConnected || !supportsComments(target)) { return; }
+                        selectMark(target);
+                        layout.expand();
+                        const id = Number(target.getAttribute('data-pdf-annotate-id'));
+                        const page = Number(target.closest('[data-pdf-annotate-page]')?.getAttribute('data-pdf-annotate-page')) || pageNow();
+                        const ticket = ++selection;
+                        const existing = commentList.querySelector('[data-note="' + id + '"]');
+                        if (existing) {
+                            existing.revealNote(target.markCommentid, true);
+                            return;
+                        }
+                        try {
+                            const data = await _2.default.getStoreAdapter().getComments(documentId, id);
+                            if (ticket !== selection) { return; }
+                            if (data.comments.length) {
+                                reveal(id, target.markCommentid, page);
+                            } else if (notes.canCreate) {
+                                notes.compose({annotationid: id, page}, data, addNote);
+                            }
+                        } catch (error) {
+                            notes.error();
                         }
                     }
-
-                    function showCommentLoadError(target) {
-                        const message = document.createElement('div');
-                        message.className = 'alert alert-danger';
-                        message.setAttribute('role', 'alert');
-                        message.textContent = M.util.get_string('error:getComments', 'pdfworkspace') + ' ';
-                        const retry = document.createElement('button');
-                        retry.type = 'button';
-                        retry.className = 'btn btn-outline-danger btn-sm';
-                        retry.textContent = M.util.get_string('retrycomments', 'pdfworkspace');
-                        retry.addEventListener('click', function () {
-                            handleAnnotationClick(target);
-                        });
-                        message.appendChild(retry);
-                        commentList.replaceChildren(message);
-                    }
-
-                    function handleAnnotationBlur(target) {
+                    notes.close = restore => {
+                        ++commentRequest;
+                        ++selection;
+                        composer.hidden = true;
+                        selectMark(null);
+                        lastPick = null;
+                        commentForm.style.display = 'none';
+                        commentForm.onsubmit = null;
+                        const select = document.getElementById('pdfworkspace-audience');
+                        if (select) { select.value = defaultAudience; }
                         showFixedAudience(null);
-                        if (supportsComments(target)) {
-                            commentList.innerHTML = '';
-                            commentForm.style.display = 'none';
-                            commentForm.onsubmit = null;
+                        if (restore) { (notes.trigger?.isConnected ? notes.trigger : addNote).focus(); }
+                    };
+                    notes.compose = (question, comments, trigger) => {
+                        if (busy()) { return; }
+                        const annotationId = Number(question.annotationid);
+                        const request = ++commentRequest;
+                        const firstComment = comments.comments[0];
+                        const personal = firstComment?.visibility === 'private';
+                        const action = !firstComment ? 'firstCommentButton' : (personal ? 'addaddition' : 'answerButton');
+                        notes.trigger = trigger;
+                        composer.dataset.noteFor = String(annotationId);
+                        composer.dataset.channel = personal ? 'private' : comments.audience;
+                        composer.dataset.reply = String(Boolean(firstComment));
+                        ask.checked = false;
+                        syncAsk();
+                        composer.style.order = Number(trigger.closest('.pw-bubble')?.style.order || -2) + 1;
+                        composer.hidden = false;
+                        commentForm.style.display = 'block';
+                        const submit = document.getElementById('commentSubmit');
+                        submit.disabled = true;
+                        submit.value = label(action);
+                        document.getElementById('pw-compose-title').textContent = label(action) + ' · ' + label('page') + ' ' + question.page;
+                        commentForm.onsubmit = event => event.preventDefault();
+                        if (comments.canchangeaudience && !firstComment) {
+                            const audienceSelect = document.getElementById('pdfworkspace-audience');
+                            const recipientSelect = document.getElementById('pdfworkspace-recipient');
+                            if (audienceSelect) {
+                                audienceSelect.value = comments.audience;
+                            }
+                            if (recipientSelect) {
+                                recipientSelect.value = String(comments.recipientid || 0);
+                            }
+                            showFixedAudience(null);
+                        } else {
+                            showFixedAudience(personal ? label('comments_icon_private') :
+                                (firstComment?.visibility === 'protected' && comments.audience === 'public' ?
+                                    label('comments_text_teacher') : comments.audiencelabel));
                         }
-                        var visiblePageNum = document.getElementById('currentPage').value;
-                        UI.renderQuestions(documentId, visiblePageNum);
+                        var threadVisibility = firstComment ? firstComment.visibility :
+                            (comments.audience === 'public' || comments.audience === 'private' ?
+                                comments.audience : 'protected');
+                        commentForm.onsubmit = function (e) {
+                            document.querySelector('#commentSubmit').disabled = true;
+                            var commentVisibility = threadVisibility;
+                            // The first optional comment opens the thread, even if the
+                            // annotation was saved earlier without a comment.
+                            var isquestion = comments.comments.length === 0 ? 1 : 0;
+                            const audienceSelect = document.getElementById('pdfworkspace-audience');
+                            const recipientSelect = document.getElementById('pdfworkspace-recipient');
+                            const requestedaudience = isquestion && comments.canchangeaudience && audienceSelect ?
+                                audienceSelect.value : '';
+                            const requestedrecipient = requestedaudience === 'targeted' && recipientSelect ?
+                                Number(recipientSelect.value) : 0;
+                            if (requestedaudience === 'targeted' && !requestedrecipient) {
+                                notification.addNotification({
+                                    message: M.util.get_string('error:annotationrecipient', 'pdfworkspace'),
+                                    type: 'error',
+                                });
+                                document.querySelector('#commentSubmit').disabled = false;
+                                return false;
+                            }
+                            var textarea = document.getElementById('id_pdfworkspace_content');
+                            var commentContentElements = editorText(commentForm, textarea.id);
+                            if (commentContentElements.length === 0) {
+                                //should be more than one character, otherwise it should not be saved.
+                                notification.addNotification({
+                                    message: M.util.get_string('min0Chars', 'pdfworkspace'),
+                                    type: 'error',
+                                });
+                                document.querySelector('#commentSubmit').disabled = false;
+                                return false;
+                            }
+
+                            document.getElementById('commentCancel').disabled = true;
+                            Promise.resolve(_2.default
+                                .getStoreAdapter()
+                                .addComment(
+                                    documentId,
+                                    annotationId,
+                                    commentContentElements,
+                                    commentVisibility,
+                                    isquestion,
+                                    requestedaudience,
+                                    requestedrecipient,
+                                    !ask.disabled && ask.checked
+                                ))
+                                .then(function (response) {
+                                    if (request !== commentRequest) { return; }
+                                if (!response || response.status === '-1') { throw new Error('Save failed'); }
+                                const uuid = Number(response.comments?.[0]?.uuid || response.uuid);
+                                notes.close(false);
+                                if (isquestion) { notes.expanded.add(annotationId); }
+                                if (!isquestion) {
+                                        notes.threads.add(annotationId);
+                                        notes.openedReplies.add(uuid);
+                                    }
+                                if (pageNow() === Number(question.page)) {
+                                    reveal(annotationId, uuid, question.page);
+                                } else {
+                                    refresh();
+                                    addNote.focus();
+                                }
+                            })
+                                .catch(function (err) {
+                                    notification.addNotification({
+                                        message: M.util.get_string('error:addComment', 'pdfworkspace'),
+                                        type: 'error',
+                                    });
+                                    console.error(
+                                        M.util.get_string('error:addComment', 'pdfworkspace')
+                                    );
+                                })
+                                .finally(function () {
+                                    document.getElementById('commentCancel').disabled = false;
+                                    if (request === commentRequest) { submit.disabled = false; }
+                                });
+
+                            return false; // Prevents page reload via POST to enable asynchronous loading
+                        };
+                        UI.loadEditor('add', 0, () => {
+                            if (request !== commentRequest) { return; }
+                            submit.disabled = false;
+                            const field = document.getElementById('id_pdfworkspace_content');
+                            if (field) { field.placeholder = label(action); }
+                            composer.scrollIntoView({block: 'nearest'});
+                            focusComment(commentForm, _editorSettings.active_editor);
+                        });
+                    };
+                    function handleAnnotationBlur() {
+                        lastPick = null;
+                        selectMark(null);
                     }
 
                     UI.addEventListener('annotation:click', handleAnnotationClick);
@@ -5178,7 +5097,6 @@ export async function init(
                                 exports.fireEvent = fireEvent;
                                 exports.addEventListener = addEventListener;
                                 exports.removeEventListener = removeEventListener;
-                                exports.handleDocClick = handleDocumentClickFunction;
                                 var _events = __webpack_require__(5);
                                 var _events2 = _interopRequireDefault(_events);
                                 var _utils = __webpack_require__(6);
@@ -5188,227 +5106,42 @@ export async function init(
                                 }
                                 var emitter = new _events2.default();
                                 var clickNode = void 0;
-                                var count = 0;
-
-                                /**
-                                 * This function handles the document click. It looks for annotations under the click point.
-                                 * If there are more than one annotation, a modal window pops up and the user can select, which one he/she wanted to click.
-                                 * @param {type} e the event object of the click
-                                 * @param {type} commid
-                                 * @returns {undefined}
-                                 */
-                                function handleDocumentClickFunction(e, commid = null) {
-                                    let tar = $('#' + e.target.id);
-                                    if (tar.hasClass('moodle-dialogue') || tar.parents('.moodle-dialogue').length > 0) {
-                                        return; //Dialog (for example from atto-editor) was clicked.
+                                // Only completed primary clicks on a PDF page can select or place marks.
+                                function handleDocumentClickFunction(e) {
+                                    if (!gesture.takeClick(e) || e.target.closest('a, button, input, textarea, select')) {
+                                        return;
                                     }
-                                    //the last parameter is true to get an array instead of the first annotation found.
-                                    var target = (0, _utils.findAnnotationAtPoint)(e.clientX, e.clientY, true);
-
-                                    if (
-                                        target != null &&
-                                        Object.prototype.toString.call(target) === '[object Array]' &&
-                                        target.length > 1
-                                    ) {
-                                        //creats a modal window to select which one of the overlapping annotation should be selected.
-                                        var modal = document.createElement('div');
-                                        modal.id = 'myModal';
-                                        modal.className = 'modal fade';
-                                        modal.setAttribute('tabindex', -1);
-                                        modal.setAttribute('role', 'dialog');
-                                        modal.setAttribute('aria-labelledby', 'myModalLabel');
-                                        modal.setAttribute('aria-hidden', 'true');
-                                        var modaldialog = document.createElement('div');
-                                        modaldialog.className = 'modal-dialog';
-                                        var modalcontent = document.createElement('div');
-                                        modalcontent.className = 'modal-content';
-                                        var modalheader = document.createElement('div');
-                                        modalheader.className = 'modal-header';
-                                        var headerClose = document.createElement('button');
-                                        headerClose.setAttribute('type', 'button');
-                                        headerClose.className = 'close';
-                                        headerClose.setAttribute('data-dismiss', 'modal');
-                                        headerClose.setAttribute('data-bs-dismiss', 'modal');
-                                        headerClose.setAttribute('aria-hidden', 'true');
-                                        headerClose.innerHTML = 'x';
-
-                                        headerClose.addEventListener('click', function () {
-                                            $('body').removeClass('modal-open');
-                                            $('#myModal').remove();
-                                        });
-
-                                        var headertitle = document.createElement('h3');
-                                        headertitle.id = 'myModalLabel';
-                                        headertitle.innerHTML = M.util.get_string('decision', 'pdfworkspace');
-                                        headertitle.style.display = 'inline-block';
-                                        modalheader.appendChild(headertitle);
-                                        modalheader.appendChild(headerClose);
-
-                                        var modalbody = document.createElement('div');
-                                        modalbody.className = 'modal-body';
-                                        var bodytext = document.createElement('p');
-                                        bodytext.innerHTML = M.util.get_string(
-                                            'decision:overlappingAnnotation',
-                                            'pdfworkspace'
-                                        );
-                                        modalbody.appendChild(bodytext);
-
-                                        modalcontent.appendChild(modalheader);
-                                        modalcontent.appendChild(modalbody);
-
-                                        modaldialog.appendChild(modalcontent);
-                                        modal.appendChild(modaldialog);
-
-                                        $('#body-wrapper').append(modal);
-                                        $('#myModal').modal({ backdrop: false });
-                                        for (var i = 0; i < target.length; i++) {
-                                            (function (innerI) {
-                                                var elemUse = document.createElement('button');
-                                                var elemType = target[innerI].getAttribute('data-pdf-annotate-type');
-                                                var elemImg = document.createElement('img');
-                                                elemImg.setAttribute('style', 'pointer-events:none;');
-                                                switch (elemType) {
-                                                    case 'point':
-                                                        elemImg.alt = M.util.get_string('point', 'pdfworkspace');
-                                                        elemImg.title = M.util.get_string('point', 'pdfworkspace');
-                                                        elemImg.src = M.util.image_url('pinbild', 'pdfworkspace');
-                                                        break;
-                                                    case 'area':
-                                                        elemImg.alt = M.util.get_string('rectangle', 'pdfworkspace');
-                                                        elemImg.title = M.util.get_string('rectangle', 'pdfworkspace');
-                                                        elemImg.src = M.util.image_url('i/completion-manual-n', 'core');
-                                                        break;
-                                                    case 'highlight':
-                                                        elemImg.alt = M.util.get_string('highlight', 'pdfworkspace');
-                                                        elemImg.title = M.util.get_string('highlight', 'pdfworkspace');
-                                                        elemImg.src = M.util.image_url(
-                                                            'text_highlight_picker',
-                                                            'pdfworkspace'
-                                                        );
-                                                        break;
-                                                    case 'strikeout':
-                                                        elemImg.alt = M.util.get_string('strikeout', 'pdfworkspace');
-                                                        elemImg.title = M.util.get_string('strikeout', 'pdfworkspace');
-                                                        elemImg.src = M.util.image_url('strikethrough', 'pdfworkspace');
-                                                        break;
-                                                    case 'textbox':
-                                                        elemImg.alt = M.util.get_string('textbox', 'pdfworkspace');
-                                                        elemImg.title = M.util.get_string('textbox', 'pdfworkspace');
-                                                        elemImg.src = M.util.image_url(
-                                                            'text_color_picker',
-                                                            'pdfworkspace'
-                                                        );
-                                                        break;
-                                                    case 'drawing':
-                                                        elemImg.alt = M.util.get_string('drawing', 'pdfworkspace');
-                                                        elemImg.title = M.util.get_string('drawing', 'pdfworkspace');
-                                                        elemImg.src = M.util.image_url('editstring', 'pdfworkspace');
-                                                        break;
-                                                    case 'default':
-                                                        elemImg.alt = 'undefined';
-                                                        elemImg.title = 'undefined';
-                                                        elemImg.src = '';
-                                                }
-
-                                                elemUse.appendChild(elemImg);
-
-                                                elemUse.addEventListener('click', function () {
-                                                    // Emit annotation:blur if clickNode is no longer clicked
-                                                    if (clickNode && clickNode !== target[innerI]) {
-                                                        emitter.emit('annotation:blur', clickNode);
-                                                    } // Emit annotation:click if target was clicked
-                                                    if (target[innerI]) {
-                                                        emitter.emit('annotation:click', target[innerI]);
-                                                    }
-                                                    clickNode = target[innerI];
-                                                    $('body').removeClass('modal-open');
-                                                    $('#myModal').remove();
-                                                });
-                                                elemUse.addEventListener('mouseover', function () {
-                                                    _editoverlay.createEditOverlay(target[innerI]);
-                                                });
-                                                elemUse.addEventListener('mouseout', function () {
-                                                    _editoverlay.destroyEditOverlay(target[innerI]);
-                                                });
-                                                modalbody.appendChild(elemUse);
-                                            })(i);
+                                    const svg = (0, _utils.findSVGAtPoint)(e.clientX, e.clientY);
+                                    if (!svg || !svg.getClientRects().length || !svg.closest('.page[data-loaded="true"]')) {
+                                        return;
+                                    }
+                                    const hits = (0, _utils.findAnnotationAtPoint)(e.clientX, e.clientY, true);
+                                    const nodes = new Map();
+                                    for (const mark of (Array.isArray(hits) ? hits : [hits]).reverse()) {
+                                        const id = mark?.getAttribute('data-pdf-annotate-id');
+                                        if (Number(id) > 0 && mark.parentNode === svg && !nodes.has(id)) {
+                                            nodes.set(id, mark);
+                                        }
+                                    }
+                                    const rect = svg.getBoundingClientRect();
+                                    lastPick = pickAt(lastPick, [...nodes.keys()], svg.getAttribute('data-pdf-annotate-page'),
+                                        e.clientX - rect.left, e.clientY - rect.top, Number(svg.closest('.page').dataset.scale) || 1);
+                                    if (lastPick) {
+                                        const target = nodes.get(lastPick.id);
+                                        if (selectedId !== lastPick.id) {
+                                            fireEvent('annotation:click', target);
                                         }
                                     } else {
-                                        // Emit annotation:blur if clickNode is no longer clicked, but not if another node is clicked.
-                                        if (clickNode && !target) {
-                                            emitter.emit('annotation:blur', clickNode);
+                                        placementClicks.add(e);
+                                        if (selectedId) {
+                                            const old = clickNode;
+                                            clickNode = null;
+                                            _editoverlay.destroyEditOverlay();
+                                            emitter.emit('annotation:blur', old);
                                         }
-                                        // Emit annotation:click if target was clicked.
-                                        if (target) {
-                                            if (commid !== null) {
-                                                target.markCommentid = commid;
-                                            }
-                                            emitter.emit('annotation:click', target);
-                                        }
-                                        clickNode = target;
                                     }
-
-                                    return;
                                 }
-
-                                document.addEventListener('click', function handleDocumentClick(e) {
-                                    //R: The ClickEvent should only be happen, if the cursor is selected.
-                                    if (document.querySelector('.cursor').className.indexOf('active') === -1) {
-                                        return;
-                                    }
-                                    //if the click is in atto editor nothing should happen.
-                                    var editorNodes = document.querySelectorAll('div.editor_atto_wrap')[0];
-                                    var clickedElement;
-                                    if (e.target.id) {
-                                        clickedElement = '#' + e.target.id;
-                                    } else if (e.target.className[0]) {
-                                        clickedElement = '.' + e.target.className;
-                                    } else {
-                                        clickedElement = '';
-                                    }
-                                    if (clickedElement && editorNodes && editorNodes.querySelector(clickedElement)) {
-                                        return;
-                                    }
-                                    //If moodle Modal beeing clicked.
-                                    var modal = document.querySelectorAll('.modal.show')[0];
-                                    if (modal) {
-                                        if (clickedElement && modal.querySelector(clickedElement)) {
-                                            return;
-                                        }
-                                    }
-
-                                    //If Modal Dialogue beeing clicked.
-                                    var clickedMoodleDialogue = e.target.closest('.moodle-dialogue-base');
-                                    if (clickedMoodleDialogue) {
-                                        return;
-                                    }
-
-                                    //if the click is on an input field or link or icon in editor toolbar ('I') nothing should happen.
-                                    if (
-                                        e.target.tagName === 'INPUT' ||
-                                        e.target.tagName === 'A' ||
-                                        e.target.tagName === 'SELECT' ||
-                                        e.target.tagName === 'I' ||
-                                        e.target.tagName === 'BUTTON'
-                                    ) {
-                                        return;
-                                    }
-                                    //R: if the click is on the Commentlist nothing should happen.
-                                    if (
-                                        (typeof e.target.getAttribute('id') != 'string' &&
-                                            e.target.id.indexOf('comment') !== -1) ||
-                                        e.target.className.indexOf('comment') !== -1 ||
-                                        e.target.parentNode.className.indexOf('comment') !== -1 ||
-                                        e.target.parentNode.className.indexOf('chat') !== -1
-                                    ) {
-                                        return;
-                                    }
-                                    if (!(0, _utils.findSVGAtPoint)(e.clientX, e.clientY, true)) {
-                                        return;
-                                    }
-
-                                    handleDocumentClickFunction(e);
-                                });
+                                document.addEventListener('click', handleDocumentClickFunction, true);
 
                                 function fireEvent() {
                                     if (arguments[0] === 'annotation:click') {
@@ -5770,7 +5503,7 @@ export async function init(
                                                 var el = elements[i][inner];
                                                 if (el.getAttribute('data-pdf-annotate-type') === 'drawing' ?
                                                         pointNearDrawing(x, y, el) :
-                                                        pointIntersectsRect(x, y, getOffsetAnnotationRect(el))) {
+                                                        pointIntersectsRect(x, y, el.getBoundingClientRect())) {
                                                     ret.push(el);
                                                 }
                                             }
@@ -5787,7 +5520,7 @@ export async function init(
                                             var el = elements[i];
                                             if (el.getAttribute('data-pdf-annotate-type') === 'drawing' ?
                                                     pointNearDrawing(x, y, el) :
-                                                    pointIntersectsRect(x, y, getOffsetAnnotationRect(el))) {
+                                                    pointIntersectsRect(x, y, el.getBoundingClientRect())) {
                                                 return el;
                                             }
                                         }
@@ -6316,7 +6049,7 @@ export async function init(
                                             return resolve(svg);
                                         } // Append annotation to svg
 
-                                        data.annotations.forEach(function (a) {
+                                        data.annotations.slice().sort((a, b) => a.uuid - b.uuid).forEach(function (a) {
                                             (0, _appendChild2.default)(svg, a, viewport);
                                         });
                                         resolve(svg);
@@ -6344,7 +6077,6 @@ export async function init(
                                 function _interopRequireDefault(obj) {
                                     return obj && obj.__esModule ? obj : { default: obj };
                                 }
-                                var isFirefox = /firefox/i.test(navigator.userAgent);
                                 /**
                                  * Get the x/y translation to be used for transforming the annotations
                                  * based on the rotation of the viewport.
@@ -6394,48 +6126,7 @@ export async function init(
                                             trans.y +
                                             ')'
                                     );
-                                    // Manually adjust x/y for nested SVG nodes
-                                    if (!isFirefox && node.nodeName.toLowerCase() === 'svg') {
-                                        node.setAttribute('x', parseInt(node.getAttribute('x'), 10) * viewport.scale);
-                                        node.setAttribute('y', parseInt(node.getAttribute('y'), 10) * viewport.scale);
-                                        var x = parseInt(node.getAttribute('x', 10));
-                                        var y = parseInt(node.getAttribute('y', 10));
-                                        var width = parseInt(node.getAttribute('width'), 10);
-                                        var height = parseInt(node.getAttribute('height'), 10);
-                                        var path = node.querySelector('path');
-                                        var svg = path.parentNode; // Scale width/height
-                                        [node, svg, path, node.querySelector('circle')].forEach(function (n) {
-                                            n.setAttribute(
-                                                'width',
-                                                parseInt(n.getAttribute('width'), 10) * viewport.scale
-                                            );
-                                            n.setAttribute(
-                                                'height',
-                                                parseInt(n.getAttribute('height'), 10) * viewport.scale
-                                            );
-                                        });
-                                        // Transform path but keep scale at 100% since it will be handled natively
-                                        transform(path, (0, _objectAssign2.default)({}, viewport, { scale: 1 }));
-                                        switch (viewport.rotation % 360) {
-                                            case 90:
-                                                node.setAttribute('x', viewport.width - y - width);
-                                                node.setAttribute('y', x);
-                                                svg.setAttribute('x', 1);
-                                                svg.setAttribute('y', 0);
-                                                break;
-                                            case 180:
-                                                node.setAttribute('x', viewport.width - x - width);
-                                                node.setAttribute('y', viewport.height - y - height);
-                                                svg.setAttribute('y', 2);
-                                                break;
-                                            case 270:
-                                                node.setAttribute('x', y);
-                                                node.setAttribute('y', viewport.height - x - height);
-                                                svg.setAttribute('x', -1);
-                                                svg.setAttribute('y', 0);
-                                                break;
-                                        }
-                                    }
+                                    // The outer SVG already carries the same single scale as the other marks.
                                     return node;
                                 }
                                 /**
@@ -7399,6 +7090,8 @@ export async function init(
                                     addEventListener: _event.addEventListener,
                                     removeEventListener: _event.removeEventListener,
                                     fireEvent: _event.fireEvent,
+                                    createEditOverlay: _edit.createEditOverlay,
+                                    destroyEditOverlay: _edit.destroyEditOverlay,
                                     disableEdit: _edit.disableEdit,
                                     enableEdit: _edit.enableEdit,
                                     disablePen: _pen.disablePen,
@@ -7517,7 +7210,14 @@ export async function init(
                                     if (node) {
                                         var parentNode = node.parentNode;
                                         var id = target.getAttribute('data-pdf-annotate-id');
-                                        var rect = (0, _utils.getAnnotationRect)(target);
+                                        const bounds = target.getBoundingClientRect();
+                                        const a = pagePoint(node, bounds.left, bounds.top);
+                                        const b = pagePoint(node, bounds.right, bounds.bottom);
+                                        const pad = target.getAttribute('data-pdf-annotate-type') === 'drawing' ? 8 : 0;
+                                        const rect = {
+                                            left: Math.min(a.x, b.x) - pad, top: Math.min(a.y, b.y) - pad,
+                                            width: Math.abs(b.x - a.x) + 2 * pad, height: Math.abs(b.y - a.y) + 2 * pad,
+                                        };
                                         var styleLeft = rect.left - OVERLAY_BORDER_SIZE;
                                         var styleTop = rect.top - OVERLAY_BORDER_SIZE;
                                         overlay.setAttribute('id', 'pdf-annotate-edit-overlay');
@@ -7544,13 +7244,17 @@ export async function init(
                                         anchor.style.position = 'absolute';
                                         anchor.style.top = '-10px';
                                         anchor.style.right = '-10px';
+                                        // Leave the centre of small pins and crossing lines available for selection.
+                                        if (rect.width < 32 || rect.height < 32) {
+                                            anchor.style.right = '-18px';
+                                            anchor.style.top = '-18px';
+                                        }
                                         anchor.style.width = '11px';
                                         anchor.style.height = '11px';
                                         anchor.style.boxSizing = 'content-box';
                                         overlay.appendChild(anchor);
                                         parentNode.appendChild(overlay);
-                                        document.addEventListener('click', handleDocumentClick);
-                                        document.addEventListener('keyup', handleDocumentKeyup);
+                                            document.addEventListener('keyup', handleDocumentKeyup);
                                         document.addEventListener('mousedown', handleDocumentMousedown);
                                         anchor.addEventListener('click', deleteAnnotation);
                                         anchor.addEventListener('mouseover', function () {
@@ -7577,11 +7281,11 @@ export async function init(
                                 /**
                                  * Destroy the edit overlay if it exists.
                                  */ function destroyEditOverlay() {
-                                    if (overlay && overlay.parentNode !== null) {
-                                        overlay.parentNode.removeChild(overlay);
+                                    isDragging = false;
+                                    if (overlay) {
+                                        overlay.remove();
                                         overlay = null;
                                     }
-                                    document.removeEventListener('click', handleDocumentClick);
                                     document.removeEventListener('keyup', handleDocumentKeyup);
                                     document.removeEventListener('mousedown', handleDocumentMousedown);
                                     document.removeEventListener('mousemove', handleDocumentMousemove);
@@ -7641,11 +7345,6 @@ export async function init(
                                                     [].concat(_toConsumableArray(nodes)).forEach(function (n) {
                                                         n.parentNode.removeChild(n);
                                                     });
-                                                    // destroy Commentsfield
-                                                    document.querySelector('.comment-list-container').innerHTML = '';
-                                                    document
-                                                        .querySelector('.comment-list-form')
-                                                        .setAttribute('style', 'display:none');
                                                     var visiblePageNum = document.getElementById('currentPage').value;
                                                     _questionsRenderer.renderQuestions(
                                                         _documentObject.annotatorid,
@@ -7673,42 +7372,6 @@ export async function init(
                                  * Handle document.click event
                                  *
                                  * @param {Event} e The DOM event that needs to be handled
-                                 */ function handleDocumentClick(e) {
-                                    //if the click is on an input field or link or icon in editor toolbar ('I') nothing should happen.
-                                    if (
-                                        e.target.tagName === 'INPUT' ||
-                                        e.target.tagName === 'TEXTAREA' ||
-                                        e.target.tagName === 'BUTTON' ||
-                                        e.target.tagName === 'I'
-                                    ) {
-                                        return;
-                                    }
-                                    //if the click is on the Commentlist nothing should happen.
-                                    if (
-                                        (typeof e.target.getAttribute('id') != 'string' &&
-                                            e.target.id.indexOf('comment') !== -1) ||
-                                        e.target.className.indexOf('comment') !== -1 ||
-                                        e.target.parentNode.className.indexOf('comment') !== -1 ||
-                                        e.target.parentNode.className.indexOf('chat') !== -1
-                                    ) {
-                                        return;
-                                    }
-                                    if (!(0, _utils.findSVGAtPoint)(e.clientX, e.clientY)) {
-                                        return;
-                                    } // Remove current overlay
-                                    var overlay = document.getElementById('pdf-annotate-edit-overlay');
-                                    if (overlay) {
-                                        if (isDragging || e.target === overlay) {
-                                            return;
-                                        }
-                                        destroyEditOverlay();
-                                    }
-                                    isMoved = false;
-                                }
-                                /**
-                                 * Handle document.keyup event
-                                 *
-                                 * @param {Event} e The DOM event that needs to be handled
                                  */ function handleDocumentKeyup(e) {
                                     if (
                                         overlay &&
@@ -7724,7 +7387,7 @@ export async function init(
                                  *
                                  * @param {Event} e The DOM event that needs to be handled
                                  */ function handleDocumentMousedown(e) {
-                                    if (e.target !== overlay) {
+                                    if (!gesture.started() || e.target !== overlay) {
                                         return;
                                     } // Highlight and strikeout annotations are bound to text within the document.
                                     // It doesn't make sense to allow repositioning these types of annotations.
@@ -7737,8 +7400,10 @@ export async function init(
                                         return;
                                     }
                                     isDragging = true;
-                                    dragOffsetX = e.clientX;
-                                    dragOffsetY = e.clientY;
+                                    isMoved = false;
+                                    const local = pagePoint(overlay.parentNode.querySelector('svg.annotationLayer'), e.clientX, e.clientY);
+                                    dragOffsetX = local.x;
+                                    dragOffsetY = local.y;
                                     dragStartX = overlay.offsetLeft;
                                     dragStartY = overlay.offsetTop;
                                     overlay.style.background = 'rgba(255, 255, 255, 0.7)';
@@ -7755,10 +7420,12 @@ export async function init(
                                  * @param {Event} e The DOM event that needs to be handled
                                  */ function handleDocumentMousemove(e) {
                                     var annotationId = overlay.getAttribute('data-target-id');
+                                    if (!gesture.dragging()) { return; }
                                     var parentNode = overlay.parentNode;
-                                    var rect = parentNode.getBoundingClientRect();
-                                    var y = dragStartY + (e.clientY - dragOffsetY);
-                                    var x = dragStartX + (e.clientX - dragOffsetX);
+                                    const local = pagePoint(parentNode.querySelector('svg.annotationLayer'), e.clientX, e.clientY);
+                                    const rect = {width: parentNode.clientWidth, height: parentNode.clientHeight};
+                                    var y = dragStartY + (local.y - dragOffsetY);
+                                    var x = dragStartX + (local.x - dragOffsetX);
                                     var minY = 0;
                                     var maxY = rect.height;
                                     var minX = 0;
@@ -7778,6 +7445,16 @@ export async function init(
                                  * @param {Event} e The DOM event that needs to be handled
                                  */ function handleDocumentMouseup(e) {
                                     var annotationId = overlay.getAttribute('data-target-id');
+                                    if (!isMoved || (overlay.offsetLeft === dragStartX && overlay.offsetTop === dragStartY)) {
+                                        isDragging = false;
+                                        overlay.style.background = '';
+                                        overlay.style.cursor = '';
+                                        overlay.querySelector('a').style.display = '';
+                                        document.removeEventListener('mousemove', handleDocumentMousemove);
+                                        document.removeEventListener('mouseup', handleDocumentMouseup);
+                                        (0, _utils.enableUserSelect)();
+                                        return;
+                                    }
                                     var target = document.querySelectorAll(
                                         '[data-pdf-annotate-id="' + annotationId + '"]'
                                     );
@@ -7786,143 +7463,38 @@ export async function init(
                                     var _getMetadata2 = (0, _utils.getMetadata)(svg);
                                     var documentId = _getMetadata2.documentId;
                                     var pageNumber = _getMetadata2.pageNumber;
-                                    var isFirefox = /firefox/i.test(navigator.userAgent);
-
                                     overlay.querySelector('a').style.display = '';
-                                    function getDelta(propX, propY) {
-                                        return calcDelta(
-                                            parseInt(target[0].getAttribute(propX), 10),
-                                            parseInt(target[0].getAttribute(propY), 10)
-                                        );
-                                    }
-                                    function calcDelta(x, y) {
-                                        return {
-                                            deltaX:
-                                                OVERLAY_BORDER_SIZE +
-                                                (0, _utils.scaleDown)(svg, { x: overlay.offsetLeft }).x -
-                                                x,
-                                            deltaY:
-                                                OVERLAY_BORDER_SIZE +
-                                                (0, _utils.scaleDown)(svg, { y: overlay.offsetTop }).y -
-                                                y,
-                                        };
-                                    }
+                                    const movedOverlay = overlay;
+                                    const delta = (0, _utils.scaleDown)(svg, {
+                                        x: overlay.offsetLeft - dragStartX,
+                                        y: overlay.offsetTop - dragStartY,
+                                    });
                                     (0, _ajaxloader.showLoader)();
-                                    var oldX = 0;
-                                    var oldY = 0;
-                                    var viewY = dragStartY;
-                                    var viewX = dragStartX;
                                     _PDFJSAnnotate2.default
                                         .getStoreAdapter()
                                         .getAnnotation(documentId, annotationId)
                                         .then(
                                             function (annotation) {
-                                                oldX = annotation['annotation'].x;
-                                                oldY = annotation['annotation'].y;
-                                                (0, _ajaxloader.showLoader)();
-                                                if (['area', 'point', 'textbox'].indexOf(type) > -1) {
-                                                    (function () {
-                                                        var _getDelta = getDelta('x', 'y');
-                                                        var deltaX = _getDelta.deltaX;
-                                                        var deltaY = _getDelta.deltaY;
-                                                        [].concat(_toConsumableArray(target)).forEach(function (t, i) {
-                                                            // adjust y coordinate if necessary
-                                                            if (deltaY !== 0) {
-                                                                var modelY = parseInt(t.getAttribute('y'), 10) + deltaY;
-                                                                viewY = modelY;
-                                                                if (type === 'point') {
-                                                                    //+SIZE, because the pin should not be rendered right under the click point, instead it should be rendered centered above the click point
-                                                                    modelY += SIZE;
-                                                                }
-                                                                if (type === 'textbox') {
-                                                                    viewY += parseInt(
-                                                                        annotation['annotation'].size,
-                                                                        10
-                                                                    );
-                                                                }
-                                                                if (type === 'point' && !isFirefox) {
-                                                                    viewY = (0, _utils.scaleUp)(svg, {
-                                                                        viewY: viewY,
-                                                                    }).viewY;
-                                                                }
-                                                                if (isFirefox) {
-                                                                    viewY -= 6;
-                                                                }
-                                                                if (annotation.rectangles) {
-                                                                    annotation.rectangles[i].y = modelY;
-                                                                } else {
-                                                                    annotation['annotation'].y = modelY; // .toString();
-                                                                }
-                                                            }
-                                                            // adjust x coordinate if necessary
-                                                            if (deltaX !== 0) {
-                                                                var modelX = parseInt(t.getAttribute('x'), 10) + deltaX;
-                                                                viewX = modelX;
-                                                                //+(1/4)Size, because the pin should be rendered centered of the click point not on the righthand side.
-                                                                if (type === 'point') {
-                                                                    modelX += SIZE / 4;
-                                                                }
-                                                                if (type === 'point' && !isFirefox) {
-                                                                    viewX = (0, _utils.scaleUp)(svg, {
-                                                                        viewX: viewX,
-                                                                    }).viewX;
-                                                                }
-                                                                if (isFirefox) {
-                                                                    viewX -= 6;
-                                                                }
-                                                                //t.setAttribute('x',viewX);
-                                                                if (annotation.rectangles) {
-                                                                    annotation.rectangles[i].x = modelX;
-                                                                } else {
-                                                                    annotation['annotation'].x = modelX; // .toString();
-                                                                }
-                                                            }
-                                                        });
-                                                    })();
-                                                } else if (type === 'drawing') {
-                                                    (function () {
-                                                        var rect = (0, _utils.scaleDown)(
-                                                            svg,
-                                                            (0, _utils.getAnnotationRect)(target[0])
-                                                        );
-
-                                                        var _annotation$lines$ = _slicedToArray(
-                                                            annotation['annotation'].lines[0],
-                                                            2
-                                                        );
-
-                                                        var originX = _annotation$lines$[0];
-                                                        var originY = _annotation$lines$[1];
-
-                                                        var _calcDelta = calcDelta(originX, originY);
-
-                                                        var deltaX = _calcDelta.deltaX;
-
-                                                        var deltaY = _calcDelta.deltaY; // origin isn't necessarily at 0/0 in relation to overlay x/y
-                                                        // adjust the difference between overlay and drawing coords
-
-                                                        deltaY += originY - rect.top;
-                                                        deltaX += originX - rect.left;
-
-                                                        annotation['annotation'].lines.forEach(function (line, i) {
-                                                            var _annotation$lines$i = _slicedToArray(
-                                                                annotation['annotation'].lines[i],
-                                                                2
-                                                            );
-                                                            var x = _annotation$lines$i[0];
-                                                            var y = _annotation$lines$i[1];
-                                                            annotation['annotation'].lines[i][0] = (0,
-                                                            _utils.roundDigits)(x + deltaX, 4);
-                                                            annotation['annotation'].lines[i][1] = (0,
-                                                            _utils.roundDigits)(y + deltaY, 4);
-                                                        });
-                                                    })();
+                                                const model = annotation.annotation;
+                                                if (overlay !== movedOverlay || !overlay?.isConnected) {
+                                                    (0, _ajaxloader.hideLoader)();
+                                                    return;
+                                                }
+                                                if (type === 'drawing') {
+                                                    model.lines = model.lines.map(([x, y]) => [
+                                                        (0, _utils.roundDigits)(Number(x) + delta.x, 4),
+                                                        (0, _utils.roundDigits)(Number(y) + delta.y, 4),
+                                                    ]);
+                                                } else {
+                                                    model.x = Number(model.x) + delta.x;
+                                                    model.y = Number(model.y) + delta.y;
                                                 }
                                                 (function editAnnotation() {
                                                     if (!overlay) {
                                                         return;
                                                     }
-                                                    if (dragStartX === viewX && dragStartY === viewY) {
+                                                    if (!delta.x && !delta.y) {
+                                                        (0, _ajaxloader.hideLoader)();
                                                         return;
                                                     }
                                                     annoId = overlay.getAttribute('data-target-id');
@@ -7983,26 +7555,15 @@ export async function init(
                                                                         }
                                                                     }, 4000);
                                                                 } else {
-                                                                    if (
-                                                                        ['area', 'point', 'textbox'].indexOf(type) > -1
-                                                                    ) {
-                                                                        (function () {
-                                                                            []
-                                                                                .concat(_toConsumableArray(target))
-                                                                                .forEach(function (t, i) {
-                                                                                    t.setAttribute('y', viewY);
-                                                                                    t.setAttribute('x', viewX);
-                                                                                });
-                                                                        })();
-                                                                    } else if (type === 'drawing') {
-                                                                        target[0].parentNode.removeChild(target[0]);
-                                                                        (0, _appendChild2.default)(
-                                                                            svg,
-                                                                            annotation['annotation']
-                                                                        );
+                                                                    if (!target[0].isConnected) { return; }
+                                                                    const updated = (0, _appendChild2.default)(svg, annotation.annotation);
+                                                                    if (updated) {
+                                                                        // Keep the original paint order when repositioning a mark.
+                                                                        target[0].replaceWith(updated);
+                                                                        if (overlay === movedOverlay) {
+                                                                            _event.fireEvent('annotation:click', updated);
+                                                                        }
                                                                     }
-                                                                    //_renderPoint(annotation['annotation']);
-                                                                    _event.fireEvent('annotation:click', target[0]);
                                                                 }
                                                             },
                                                             function (err) {
@@ -8094,12 +7655,13 @@ export async function init(
                                 /**
                                  * Handle document.mousedown event
                                  */ function handleDocumentMousedown(e) {
+                                    if (!gesture.started()) { return; }
                                     _svg = (0, _utils.findSVGAtPoint)(e.clientX, e.clientY);
                                     if (!_svg) { return; }
                                     e.preventDefault();
                                     path = null;
                                     lines = [];
-                                    savePoint(e.clientX, e.clientY, e.shiftKey);
+                                    savePoint(e.clientX, e.clientY, false);
                                     document.addEventListener('mousemove', handleDocumentMousemove);
                                     document.addEventListener('mouseup', handleDocumentMouseup);
                                 }
@@ -8109,8 +7671,8 @@ export async function init(
                                  * @param {Event} e The DOM event to be handled
                                 */ function handleDocumentMouseup(e) {
                                     var svg = void 0;
-                                    savePoint(e.clientX, e.clientY, e.shiftKey);
-                                    if (lines && lines.length > 1 && (svg = _svg)) {
+                                    if (gesture.dragging()) { savePoint(e.clientX, e.clientY, e.shiftKey); }
+                                    if (gesture.dragging() && lines && lines.length > 1 && (svg = _svg)) {
                                         const preview = path;
                                         const savedLines = lines.slice();
                                         var _getMetadata = (0, _utils.getMetadata)(svg);
@@ -8129,7 +7691,7 @@ export async function init(
                                                 function (annotation) {
                                                     if (preview && preview.parentNode) { preview.remove(); }
                                                     if (annotation.status === 'success') {
-                                                        (0, _appendChild2.default)(svg, annotation);
+                                                        layout.offer((0, _appendChild2.default)(svg, annotation));
                                                     }
                                                 },
                                                 function (err) {
@@ -8153,7 +7715,7 @@ export async function init(
                                  *
                                  * @param {Event} e The DOM event to be handled
                                  */ function handleDocumentMousemove(e) {
-                                    savePoint(e.clientX, e.clientY, e.shiftKey);
+                                    if (gesture.dragging()) { savePoint(e.clientX, e.clientY, e.shiftKey); }
                                 }
                                 /**
                                  * Handle document.keyup event
@@ -8187,10 +7749,10 @@ export async function init(
                                     if (!svg || !svg.isConnected || !lines) {
                                         return;
                                     }
-                                    var rect = svg.getBoundingClientRect();
-                                    var point = (0, _utils.scaleDown)(svg, {
-                                        x: (0, _utils.roundDigits)(Math.max(0, Math.min(rect.width, x - rect.left)), 4),
-                                        y: (0, _utils.roundDigits)(Math.max(0, Math.min(rect.height, y - rect.top)), 4),
+                                    const local = pagePoint(svg, x, y);
+                                    const point = (0, _utils.scaleDown)(svg, {
+                                        x: (0, _utils.roundDigits)(Math.max(0, Math.min(svg.width.baseVal.value, local.x)), 4),
+                                        y: (0, _utils.roundDigits)(Math.max(0, Math.min(svg.height.baseVal.value, local.y)), 4),
                                     });
                                     lines = nextStrokePoints(lines, point, straight);
                                     if (lines.length <= 1) {
@@ -8208,17 +7770,19 @@ export async function init(
                                     });
                                 }
                                 function handleContentTouchstart(e) {
+                                    if (!gesture.started()) { handleContentTouchcancel(); return; }
                                     path = null;
                                     lines = [];
                                     _svg = (0, _utils.findSVGAtPoint)(e.touches[0].clientX, e.touches[0].clientY);
                                     saveTouchPoint(e.touches[0].clientX, e.touches[0].clientY);
                                 }
                                 function handleContentTouchmove(e) {
+                                    if (!gesture.dragging()) { return; }
                                     e.preventDefault();
                                     saveTouchPoint(e.touches[0].clientX, e.touches[0].clientY);
                                 }
                                 function handleContentTouchend(e) {
-                                    if (lines && lines.length > 1 && _svg) {
+                                    if (gesture.dragging() && lines && lines.length > 1 && _svg) {
                                         const svg = _svg;
                                         const preview = path;
                                         const savedLines = lines.slice();
@@ -8238,7 +7802,7 @@ export async function init(
                                                 function (annotation) {
                                                     if (preview && preview.parentNode) { preview.remove(); }
                                                     if (annotation.status === 'success') {
-                                                        (0, _appendChild2.default)(svg, annotation);
+                                                        layout.offer((0, _appendChild2.default)(svg, annotation));
                                                     }
                                                 },
                                                 function (err) {
@@ -8268,10 +7832,10 @@ export async function init(
                                     if (!_svg || !lines) {
                                         return;
                                     }
-                                    var rect = _svg.getBoundingClientRect();
-                                    var point = (0, _utils.scaleDown)(_svg, {
-                                        x: (0, _utils.roundDigits)(Math.max(0, Math.min(rect.width, x - rect.left)), 4),
-                                        y: (0, _utils.roundDigits)(Math.max(0, Math.min(rect.height, y - rect.top)), 4),
+                                    const local = pagePoint(_svg, x, y);
+                                    const point = (0, _utils.scaleDown)(_svg, {
+                                        x: (0, _utils.roundDigits)(Math.max(0, Math.min(_svg.width.baseVal.value, local.x)), 4),
+                                        y: (0, _utils.roundDigits)(Math.max(0, Math.min(_svg.height.baseVal.value, local.y)), 4),
                                     });
                                     lines.push([point.x, point.y]);
                                     if (lines.length <= 1) {
@@ -8383,102 +7947,12 @@ export async function init(
                                  * Handle document.mouseup event
                                  *
                                  * @param {Event} The DOM event to be handled
-                                 */ function handleDocumentMouseup(e) {
-                                    //if the click is in comment wrapper area nothing should happen.
-                                    var commentWrapperNodes = document.querySelectorAll('div#comment-wrapper')[0];
-                                    var clickedElement;
-                                    if (e.target.id) {
-                                        clickedElement = '#' + e.target.id;
-                                    } else if (e.target.className[0]) {
-                                        clickedElement = '.' + e.target.className;
-                                    } else {
-                                        clickedElement = '';
-                                    }
-                                    if (clickedElement && commentWrapperNodes.querySelector(clickedElement)) {
-                                        return;
-                                    }
-
-                                    //If Modal Dialogue beeing clicked.
-                                    var clickedMoodleDialogue = e.target.closest('.moodle-dialogue-base');
-                                    if (clickedMoodleDialogue) {
-                                        return;
-                                    }
-
-                                    //if the click is on the Commentlist nothing should happen.
-                                    if (
-                                        (typeof e.target.getAttribute('id') == 'string' &&
-                                            e.target.id.indexOf('comment') !== -1) ||
-                                        e.target.className.indexOf('comment') !== -1 ||
-                                        e.target.parentNode.className.indexOf('comment') !== -1 ||
-                                        e.target.parentNode.className.indexOf('chat') !== -1 ||
-                                        e.target.tagName == 'INPUT' ||
-                                        e.target.tagName == 'LABEL'
-                                    ) {
-                                        return;
-                                    }
-                                    _svg = (0, _utils.findSVGAtPoint)(e.clientX, e.clientY);
-                                    if (!_svg) {
-                                        return;
-                                    }
-                                    var _getMetadata = (0, _utils.getMetadata)(_svg);
-                                    documentId = _getMetadata.documentId;
-                                    pageNumber = _getMetadata.pageNumber;
-                                    createPointAt(_svg, e.clientX, e.clientY);
+                                 */ function placePin(e) {
+                                    if (!placementClicks.has(e)) { return; }
+                                    const svg = (0, _utils.findSVGAtPoint)(e.clientX, e.clientY);
+                                    if (svg) { createPointAt(svg, e.clientX, e.clientY); }
                                 }
 
-                                // Reset dragging to false.
-                                function handleContentTouchstart(e) {
-                                    dragging = false;
-                                }
-                                // Set dragging to true, so we stop the handleContentTouchend function from running.
-                                function handleContentTouchmove(e) {
-                                    dragging = true;
-                                }
-                                /**
-                                 * Handle content.touchend event
-                                 *
-                                 * @param {Event} The DOM event to be handled
-                                 */ function handleContentTouchend(e) {
-                                    // If the mobile user was scrolling return from this function.
-                                    if (dragging) {
-                                        return;
-                                    }
-                                    //if the click is on the Commentlist nothing should happen.
-                                    if (
-                                        (typeof e.target.getAttribute('id') == 'string' &&
-                                            e.target.id.indexOf('comment') !== -1) ||
-                                        e.target.className.indexOf('comment') !== -1 ||
-                                        e.target.parentNode.className.indexOf('comment') !== -1 ||
-                                        e.target.parentNode.className.indexOf('chat') !== -1 ||
-                                        e.target.tagName == 'INPUT' ||
-                                        e.target.tagName == 'LABEL'
-                                    ) {
-                                        return;
-                                    }
-                                    let svg = (0, _utils.findSVGAtPoint)(
-                                        e.changedTouches[0].clientX,
-                                        e.changedTouches[0].clientY
-                                    );
-                                    if (!svg) {
-                                        return;
-                                    }
-                                    var _getMetadata = (0, _utils.getMetadata)(svg);
-                                    documentId = _getMetadata.documentId;
-                                    pageNumber = _getMetadata.pageNumber;
-                                    deleteUndefinedPin();
-                                    var coordinates = {
-                                        x: e.changedTouches[0].clientX,
-                                        y: e.changedTouches[0].clientY,
-                                    };
-                                    if (e.cancelable) { e.preventDefault(); }
-                                    createPointAt(svg, coordinates.x, coordinates.y);
-                                }
-
-                                /**
-                                 * If the toolbar is clicked, the point tool should be disabled and the commentswrapper should be closed
-                                 * @param {type} e
-                                 * @returns {undefined}
-                                 */
                                 function handleToolbarClick(e) {
                                     disablePoint();
                                     document.querySelector('.toolbar').removeEventListener('click', handleToolbarClick);
@@ -8605,18 +8079,15 @@ export async function init(
                                     );
                                 }
                                 function createPointAt(svg, clientX, clientY) {
-                                    var bounds = svg.getBoundingClientRect();
-                                    var annotation = initializeAnnotationTouchscreen(bounds, svg,
-                                        {x: clientX, y: clientY});
+                                    const local = pagePoint(svg, clientX, clientY);
+                                    const annotation = {type: 'point', ...(0, _utils.scaleDown)(svg, {x: local.x, y: local.y})};
                                     var metadata = (0, _utils.getMetadata)(svg);
-                                    disablePoint();
                                     _PDFJSAnnotate2.default.getStoreAdapter()
                                         .addAnnotation(metadata.documentId, metadata.pageNumber, annotation)
                                         .then(function (saved) {
                                             if (saved.status !== 'success') { throw new Error('Annotation not saved'); }
                                             var node = (0, _appendChild2.default)(svg, saved);
-                                            document.querySelector('button.cursor').click();
-                                            if (node) { (0, _event.fireEvent)('annotation:click', node); }
+                                                if (node) { (0, _event.fireEvent)('annotation:click', node); }
                                         }).catch(function () {
                                             notification.addNotification({
                                                 message: M.util.get_string('error:addAnnotation', 'pdfworkspace'),
@@ -8749,20 +8220,14 @@ export async function init(
                                     }
                                     _enabled = true;
                                     document.getElementById('content-wrapper').classList.add('cursor-point');
-                                    document.addEventListener('mouseup', handleDocumentMouseup);
-                                    document.addEventListener('touchstart', handleContentTouchstart);
-                                    document.addEventListener('touchmove', handleContentTouchmove);
-                                    document.addEventListener('touchend', handleContentTouchend);
+                                    document.addEventListener('click', placePin);
                                 }
                                 /**
                                  * Disable point annotation behavior
                                  */ function disablePoint() {
                                     _enabled = false;
                                     document.getElementById('content-wrapper').classList.remove('cursor-point');
-                                    document.removeEventListener('mouseup', handleDocumentMouseup);
-                                    document.removeEventListener('touchstart', handleContentTouchstart);
-                                    document.removeEventListener('touchmove', handleContentTouchmove);
-                                    document.removeEventListener('touchend', handleContentTouchend);
+                                    document.removeEventListener('click', placePin);
                                 }
                             },
                             /* 32 */
@@ -8849,6 +8314,7 @@ export async function init(
                                  * @param {Event} e The DOM event to handle
                                  */
                                 function handleDocumentMousedown(e) {
+                                    if (!gesture.started()) { return; }
                                     if (
                                         !(_svg = (0, _utils.findSVGAtPoint)(e.clientX, e.clientY)) ||
                                         _type !== 'area'
@@ -8856,13 +8322,14 @@ export async function init(
                                         return;
                                     }
                                     rect = _svg.getBoundingClientRect();
-                                    originY = e.clientY;
-                                    originX = e.clientX;
+                                    const local = pagePoint(_svg, e.clientX, e.clientY);
+                                    originY = local.y;
+                                    originX = local.x;
                                     overlay = document.createElement('div');
                                     overlay.style.position = 'absolute';
                                     overlay.id = 'overlay-rect';
-                                    overlay.style.top = originY - rect.top + 'px';
-                                    overlay.style.left = originX - rect.left + 'px';
+                                    overlay.style.top = originY + 'px';
+                                    overlay.style.left = originX + 'px';
                                     overlay.style.border = '3px solid ' + _utils.BORDER_COLOR;
                                     overlay.style.borderRadius = '3px';
                                     _svg.parentNode.appendChild(overlay);
@@ -8872,6 +8339,7 @@ export async function init(
 
                                 // Handle document.touchstart event
                                 function handleDocumentTouchstart(e) {
+                                    if (!gesture.started()) { return; }
                                     if (_type == 'highlight' || _type == 'strikeout') {
                                         // Dont show the contextmenu for highlighting and strikeout.
                                         document
@@ -8898,12 +8366,13 @@ export async function init(
                                     document.getElementById('content-wrapper').style.overflow = 'hidden';
 
                                     rect = _svg.getBoundingClientRect();
-                                    originY = e.touches[0].clientY;
-                                    originX = e.touches[0].clientX;
+                                    const local = pagePoint(_svg, e.touches[0].clientX, e.touches[0].clientY);
+                                    originY = local.y;
+                                    originX = local.x;
                                     overlay = document.createElement('div');
                                     overlay.style.position = 'absolute';
-                                    overlay.style.top = originY - rect.top + 'px';
-                                    overlay.style.left = originX - rect.left + 'px';
+                                    overlay.style.top = originY + 'px';
+                                    overlay.style.left = originX + 'px';
                                     overlay.style.border = '3px solid ' + _utils.BORDER_COLOR;
                                     overlay.style.borderRadius = '3px';
                                     _svg.parentNode.appendChild(overlay);
@@ -8917,30 +8386,22 @@ export async function init(
                                  *
                                  * @param {Event} e The DOM event to handle
                                  */
+                                function updateRectangle(point) {
+                                    if (!gesture.dragging() || !overlay) { return; }
+                                    const local = pagePoint(_svg, point.clientX, point.clientY);
+                                    const x = Math.max(0, Math.min(_svg.width.baseVal.value, local.x));
+                                    const y = Math.max(0, Math.min(_svg.height.baseVal.value, local.y));
+                                    overlay.style.left = Math.min(x, originX) + 'px';
+                                    overlay.style.top = Math.min(y, originY) + 'px';
+                                    overlay.style.width = Math.abs(x - originX) + 'px';
+                                    overlay.style.height = Math.abs(y - originY) + 'px';
+                                }
                                 function handleDocumentMousemove(e) {
-                                    if (originX + (e.clientX - originX) < rect.right) {
-                                        overlay.style.width = e.clientX - originX + 'px';
-                                    }
-                                    if (originY + (e.clientY - originY) < rect.bottom) {
-                                        overlay.style.height = e.clientY - originY + 'px';
-                                    }
+                                    updateRectangle(e);
                                 }
-
-                                // Handle document.touchmove event
                                 function handleDocumentTouchmove(e) {
-                                    if (originX + (e.touches[0].clientX - originX) < rect.right) {
-                                        overlay.style.width = e.touches[0].clientX - originX + 'px';
-                                    }
-                                    if (originY + (e.touches[0].clientY - originY) < rect.bottom) {
-                                        overlay.style.height = e.touches[0].clientY - originY + 'px';
-                                    }
+                                    updateRectangle(e.touches[0]);
                                 }
-
-                                /**
-                                 * Tests if the overlay is too small. An overlay is too small if the width or height are less 10 px or are NaN
-                                 * @param {type} overlay
-                                 * @returns {unresolved}
-                                 */
                                 function isOverlayTooSmall(overlay) {
                                     var width = parseInt(overlay.style.width);
                                     var height = parseInt(overlay.style.height);
@@ -8954,13 +8415,12 @@ export async function init(
                                 function handleDocumentMouseup(e) {
                                     //if the cursor is clicked nothing should happen!
                                     if (
-                                        typeof e.target.getAttribute('className') != 'string' &&
-                                        e.target.className.indexOf('cursor') === -1
+                                        (_type !== 'area' || overlay) && !e.target.closest('button.cursor')
                                     ) {
                                         document.removeEventListener('mousemove', handleDocumentMousemove);
                                         disableRect();
                                         if (_type === 'area' && overlay) {
-                                            if (isOverlayTooSmall(overlay)) {
+                                            if (!gesture.dragging() || isOverlayTooSmall(overlay)) {
                                                 overlay.parentNode.removeChild(overlay);
                                                 overlay = null;
                                                 enableRect(_type);
@@ -9019,13 +8479,12 @@ export async function init(
 
                                     //if the cursor is clicked nothing should happen!
                                     if (
-                                        typeof e.target.getAttribute('className') != 'string' &&
-                                        e.target.className.indexOf('cursor') === -1
+                                        (_type !== 'area' || overlay) && !e.target.closest('button.cursor')
                                     ) {
                                         document.removeEventListener('touchmove', handleDocumentTouchmove);
                                         disableRect();
                                         if (_type === 'area' && overlay) {
-                                            if (isOverlayTooSmall(overlay)) {
+                                            if (!gesture.dragging() || isOverlayTooSmall(overlay)) {
                                                 overlay.parentNode.removeChild(overlay);
                                                 overlay = null;
                                                 enableRect(_type);
@@ -9234,13 +8693,13 @@ export async function init(
                                     overlay = null;
                                     document.removeEventListener('mousemove', handleDocumentMousemove);
                                     (0, _utils.enableUserSelect)();
+                                    enableRect(_type);
                                     _PDFJSAnnotate2.default.getStoreAdapter()
                                         .addAnnotation(metadata.documentId, metadata.pageNumber, annotation)
                                         .then(function (saved) {
                                             if (pending && pending.parentNode) { pending.remove(); }
                                             if (saved.status !== 'success') { throw new Error('Annotation not saved'); }
                                             var node = (0, _appendChild2.default)(svg, saved);
-                                            document.querySelector('button.cursor').click();
                                             if (node) { (0, _event.fireEvent)('annotation:click', node); }
                                         }).catch(function () {
                                             if (pending && pending.parentNode) { pending.remove(); }
@@ -9496,9 +8955,9 @@ export async function init(
                                  *
                                  *
                                  * @param {Event} e The DOM event to handle
-                                 */ function handleDocumentMouseup(e) {
+                                 */ function placeText(e) {
                                     // betrifft textbox
-                                    if (input || !(svg = (0, _utils.findSVGAtPoint)(e.clientX, e.clientY))) {
+                                    if (!placementClicks.has(e) || input || !(svg = (0, _utils.findSVGAtPoint)(e.clientX, e.clientY))) {
                                         return;
                                     }
                                     let scrollTop = window.pageYOffset;
@@ -9516,7 +8975,8 @@ export async function init(
                                     document.body.appendChild(input);
                                     input.focus();
                                     rect = svg.getBoundingClientRect();
-                                    pos = { x: e.clientX, y: e.clientY };
+                                    const local = pagePoint(svg, e.clientX, e.clientY);
+                                    pos = {x: local.x, y: local.y};
                                 }
                                 /**
                                  * Handle input.blur event
@@ -9558,8 +9018,8 @@ export async function init(
                                                     content: input.value.trim(),
                                                 },
                                                 (0, _utils.scaleDown)(svg, {
-                                                    x: (0, _utils.roundDigits)(clientX - rect.left, 4),
-                                                    y: (0, _utils.roundDigits)(clientY - rect.top, 4),
+                                                    x: (0, _utils.roundDigits)(clientX, 4),
+                                                    y: (0, _utils.roundDigits)(clientY, 4),
                                                     width: (0, _utils.roundDigits)(input.offsetWidth, 4),
                                                     height: (0, _utils.roundDigits)(input.offsetHeight, 4),
                                                 })
@@ -9569,9 +9029,9 @@ export async function init(
                                                 .addAnnotation(documentId, pageNumber, annotation)
                                                 .then(
                                                     function (annotation) {
-                                                        //annotation.y = annotation.y +parseInt(annotation.size,10);
-                                                        (0, _appendChild2.default)(svg, annotation);
-                                                        document.querySelector('button.cursor').click();
+                                                        if (annotation.status === 'success') {
+                                                            layout.offer((0, _appendChild2.default)(svg, annotation));
+                                                        }
                                                     },
                                                     function (err) {
                                                         notification.addNotification({
@@ -9623,7 +9083,7 @@ export async function init(
                                     }
                                     _enabled = true;
                                     document.getElementById('content-wrapper').classList.add('cursor-text');
-                                    document.addEventListener('mouseup', handleDocumentMouseup);
+                                    document.addEventListener('click', placeText);
                                 }
                                 /**
                                  * Disable text behavior
@@ -9633,7 +9093,7 @@ export async function init(
                                     }
                                     _enabled = false;
                                     document.getElementById('content-wrapper').classList.remove('cursor-text');
-                                    document.removeEventListener('mouseup', handleDocumentMouseup);
+                                    document.removeEventListener('click', placeText);
                                 }
                             },
                             /* 34 */
@@ -9705,6 +9165,10 @@ export async function init(
                                     var temp = document.createElement('div');
                                     temp.innerHTML = PAGE_TEMPLATE;
                                     var page = temp.children[0];
+                                    const surface = document.createElement('div');
+                                    surface.className = 'pdfworkspace-surface';
+                                    surface.append(...page.childNodes);
+                                    page.appendChild(surface);
                                     var canvas = page.querySelector('canvas');
                                     page.setAttribute('id', 'pageContainer' + pageNumber);
                                     page.setAttribute('data-page-number', pageNumber);
@@ -9726,7 +9190,7 @@ export async function init(
                                     const page = document.getElementById('pageContainer' + pageNumber);
                                     if (!page) { return Promise.resolve(null); }
                                     if (pageRenderTasks.has(page)) { return pageRenderTasks.get(page); }
-                                    const {documentId, pdfDocument, scale, rotate} = renderOptions;
+                                    const {documentId, pdfDocument, fit, turn} = renderOptions;
                                     const task = Promise.all([
                                         pdfDocument.getPage(pageNumber),
                                         _PDFJSAnnotate2.default.getAnnotations(documentId, pageNumber),
@@ -9736,8 +9200,13 @@ export async function init(
                                         const svg = page.querySelector('.annotationLayer');
                                         const canvas = page.querySelector('canvas');
                                         const canvasContext = canvas.getContext('2d', {alpha: false});
-                                        const viewport = pdfPage.getViewport({scale, rotation: rotate});
-                                        const transform = scalePage(pageNumber, viewport, canvasContext);
+                                        const rotation = pdfPage.rotate || 0;
+                                        const angle = turn ? turn(pageNumber) : 0;
+                                        const scale = fit ? fit(turnedSize(pdfPage.getViewport({scale: 1, rotation}), angle)) : renderOptions.scale;
+                                        page.dataset.scale = scale;
+                                        const viewport = pdfPage.getViewport({scale, rotation});
+                                        const resize = () => scalePage(pageNumber, viewport, canvasContext, angle);
+                                        const transform = renderOptions.resizePage ? renderOptions.resizePage(page, resize) : resize();
                                         await Promise.all([
                                             pdfPage.render({canvasContext, viewport, transform}).promise,
                                             _PDFJSAnnotate2.default.render(svg,
@@ -9746,6 +9215,15 @@ export async function init(
                                         ]);
                                         if (!page.isConnected) { return null; }
                                         page.dataset.loaded = 'true';
+                                        if (selectedId && svg.style.display !== 'none') {
+                                            const node = svg.querySelector('[data-pdf-annotate-id="' + CSS.escape(selectedId) + '"]');
+                                            if (node) {
+                                                node.classList.add('pdfworkspace-selected');
+                                                if (document.querySelector('#content-wrapper.cursor-edit')) {
+                                                    _PDFJSAnnotate2.default.UI.createEditOverlay(node);
+                                                }
+                                            }
+                                        }
                                         page.style.visibility = 'visible';
                                         return [pdfPage, annotations];
                                     }).catch(error => {
@@ -9769,7 +9247,7 @@ export async function init(
                                  * @param {Object} viewport The viewport of the PDF page (see pdfPage.getViewport(scale, rotation))
                                  * @param {Object} context The canvas context that the PDF page is rendered to
                                  * @return {Array} The transform data for rendering the PDF page
-                                 */ function scalePage(pageNumber, viewport, context) {
+                                 */ function scalePage(pageNumber, viewport, context, angle) {
                                     var page = document.getElementById('pageContainer' + pageNumber);
                                     var canvas = page.querySelector('.canvasWrapper canvas');
                                     var svg = page.querySelector('.annotationLayer');
@@ -9789,8 +9267,7 @@ export async function init(
                                     svg.setAttribute('height', viewport.height);
                                     svg.style.width = viewport.width + 'px';
                                     svg.style.height = viewport.height + 'px';
-                                    page.style.width = viewport.width + 'px';
-                                    page.style.height = viewport.height + 'px';
+                                    orientPage(page, viewport, angle);
                                     wrapper.style.width = viewport.width + 'px';
                                     wrapper.style.height = viewport.height + 'px';
                                     textLayer.style.width = viewport.width + 'px';
@@ -10107,6 +9584,7 @@ export async function init(
                                     );
 
                                     if (action === 'add') {
+                                        const request = commentRequest;
                                         _ajaxloader.showLoader(`.editor-loader-placeholder-${action}`);
 
                                         // remove old editor and old input values of draftitemid and editorformat, if exists.
@@ -10118,6 +9596,7 @@ export async function init(
                                         templates
                                             .render('mod_pdfworkspace/add_comment_editor_placeholder', data)
                                             .then(function (html, js) {
+                                                if (request !== commentRequest) { return; }
                                                 let commentListForm = document.getElementById('comment-list-form');
                                                 templates.prependNodeContents(commentListForm, html, js);
                                                 if (_editorSettings.active_editor === 'textarea_texteditor') {
@@ -10127,6 +9606,7 @@ export async function init(
                                                 }
                                             })
                                             .then(function () {
+                                                if (request !== commentRequest) { return; }
                                                 let args = { action: action, cmid: _cm.id };
                                                 Fragment.loadFragment(
                                                     'mod_pdfworkspace',
@@ -10135,7 +9615,8 @@ export async function init(
                                                     args
                                                 )
                                                     .done(function (html, js) {
-                                                        if (!html) {
+                                                        if (request !== commentRequest) { return; }
+                                                if (!html) {
                                                             throw new TypeError('Invalid HMTL Input');
                                                         }
                                                         templates.replaceNode(
@@ -10150,7 +9631,8 @@ export async function init(
                                                         return true;
                                                     })
                                                     .then(function () {
-                                                        let commentText = document.getElementById(
+                                                        if (request !== commentRequest) { return; }
+                                                let commentText = document.getElementById(
                                                             'id_pdfworkspace_contenteditable'
                                                         );
                                                         if (commentText) {
@@ -10347,13 +9829,30 @@ export async function init(
                                     return audience;
                                 }
 
-                                function renderQuestions(documentId, pageNumber, activeCall = null) {
-                                    let pattern = $('#searchPattern').val();
+                                function renderQuestions(documentId, pageNumber, activeCall = null, countsOnly = false) {
+                                    const version = countsOnly ? listVersion : ++listVersion;
+                                    const search = !countsOnly && $('#searchPattern').val() !== '';
+                                    const countRequest = search ? null : ++badgeVersion;
+                                    if (badgePage !== Number(pageNumber)) {
+                                        badgePage = Number(pageNumber);
+                                        drawCounts({});
+                                    }
+                                    if (search) {
+                                        renderQuestions(documentId, pageNumber, null, true);
+                                    }
+                                    let pattern = countsOnly ? '' : $('#searchPattern').val();
                                     _PDFJSAnnotate2.default
                                         .getStoreAdapter()
                                         .getQuestions(documentId, pageNumber, pattern)
                                         .then(
                                             function (questions) {
+                                                if (countRequest === badgeVersion && Number(pageNumber) === badgePage) {
+                                                    drawCounts(pageCounts(questions, questionAudienceChannel));
+                                                }
+                                                if (countsOnly || version !== listVersion) {
+                                                    return;
+                                                }
+                                                if (editingNote()) { notes.deferred = true; return; }
                                                 const activeFilter = document.querySelector(
                                                     '.comment-visibility-button[data-active="true"]');
                                                 if (activeFilter && activeFilter.id !== 'showAllComments') {
@@ -10388,193 +9887,72 @@ export async function init(
                                                 var button2 = document.getElementById('questionsOnThisPage'); // to be found in index template
                                                 button2.style.display = 'none';
                                                 let visibilityButtons = document.querySelector('.comment-visibility');
-                                                visibilityButtons.style.display = 'inline';
+                                                visibilityButtons.style.display = '';
+                                                composer.style.order = -1;
+                                                container.innerHTML = '';
 
-                                                //only if form is not shown, otherwise the questions should not be rendered
-                                                if (
-                                                    document.querySelector('.comment-list-form').style.display ===
-                                                        'none' ||
-                                                    activeCall
-                                                ) {
-                                                    if (activeCall) {
-                                                        document.querySelector('.comment-list-form').style.display =
-                                                            'none';
-                                                    }
-                                                    container.innerHTML = '';
-
-                                                    if (questions.length < 1) {
-                                                        if (pattern === '') {
-                                                            container.innerHTML = M.util.get_string(
-                                                                'noquestions',
-                                                                'pdfworkspace'
-                                                            );
-                                                        } else {
-                                                            container.innerHTML = M.util.get_string(
-                                                                'nosearchresults',
-                                                                'pdfworkspace'
-                                                            );
-                                                        }
+                                                if (questions.length < 1) {
+                                                    if (pattern === '') {
+                                                        container.innerHTML = M.util.get_string(
+                                                            'noquestions',
+                                                            'pdfworkspace'
+                                                        );
                                                     } else {
-                                                        for (let id in questions) {
-                                                            let question = questions[id];
-                                                            let questionWrapper = document.createElement('div');
+                                                        container.innerHTML = M.util.get_string(
+                                                            'nosearchresults',
+                                                            'pdfworkspace'
+                                                        );
+                                                    }
+                                                } else {
+                                                    for (let id in questions) {
+                                                        let question = questions[id];
+                                                        let questionWrapper = document.createElement('div');
+                                                        questionWrapper.className =
+                                                            'chat-message comment-list-item questions';
+                                                        // Show the actual annotation audience, not the legacy
+                                                        // protected comment value shared by two different channels.
+                                                        const questionChannel = questionAudienceChannel(question);
+                                                        let questionVisibility = document.createElement('i');
+                                                        const audienceIcons = {
+                                                            private: 'fa-lock',
+                                                            public: 'fa-globe',
+                                                            protected: 'fa-graduation-cap',
+                                                            targeted: 'fa-user',
+                                                        };
+                                                        const audienceLabels = {
+                                                            private: M.util.get_string('comments_icon_private', 'pdfworkspace'),
+                                                            public: M.util.get_string('comments_icon_public', 'pdfworkspace'),
+                                                            protected: M.util.get_string('comments_text_teacher', 'pdfworkspace'),
+                                                            targeted: M.util.get_string('comments_text_targeted', 'pdfworkspace'),
+                                                        };
+                                                        questionVisibility.className = 'icon fa ' +
+                                                            (audienceIcons[questionChannel] || audienceIcons.public) +
+                                                            ' question-audience-icon';
+                                                        questionVisibility.setAttribute('role', 'img');
+                                                        questionVisibility.setAttribute('aria-label',
+                                                            audienceLabels[questionChannel] || audienceLabels.public);
+                                                        questionVisibility.title = audienceLabels[questionChannel] ||
+                                                            audienceLabels.public;
+                                                        if (questionChannel === 'private') {
                                                             questionWrapper.className =
-                                                                'chat-message comment-list-item questions';
-                                                            // Show the actual annotation audience, not the legacy
-                                                            // protected comment value shared by two different channels.
-                                                            const questionChannel = questionAudienceChannel(question);
-                                                            let questionVisibility = document.createElement('i');
-                                                            const audienceIcons = {
-                                                                private: 'fa-lock',
-                                                                public: 'fa-globe',
-                                                                protected: 'fa-graduation-cap',
-                                                                targeted: 'fa-user',
-                                                            };
-                                                            const audienceLabels = {
-                                                                private: M.util.get_string('comments_icon_private', 'pdfworkspace'),
-                                                                public: M.util.get_string('comments_icon_public', 'pdfworkspace'),
-                                                                protected: M.util.get_string('comments_text_teacher', 'pdfworkspace'),
-                                                                targeted: M.util.get_string('comments_text_targeted', 'pdfworkspace'),
-                                                            };
-                                                            questionVisibility.className = 'icon fa ' +
-                                                                (audienceIcons[questionChannel] || audienceIcons.public) +
-                                                                ' question-audience-icon';
-                                                            questionVisibility.setAttribute('role', 'img');
-                                                            questionVisibility.setAttribute('aria-label',
-                                                                audienceLabels[questionChannel] || audienceLabels.public);
-                                                            questionVisibility.title = audienceLabels[questionChannel] ||
-                                                                audienceLabels.public;
-                                                            if (questionChannel === 'private') {
-                                                                questionWrapper.className =
-                                                                    'chat-message comment-list-item questions questions-private';
-                                                            } else if (questionChannel === 'protected' || questionChannel === 'targeted') {
-                                                                const teacherChannel = questionChannel === 'protected';
-                                                                questionWrapper.classList.add(teacherChannel ?
-                                                                    'questions-teacher' : 'questions-targeted');
-                                                            }
-
-                                                            let questionText = document.createElement('span');
-                                                            questionText.className = 'more';
-                                                            questionText.innerHTML = question.content;
-                                                            let questionAnswercount = document.createElement('span');
-                                                            questionAnswercount.textContent = question.answercount;
-                                                            questionAnswercount.className = 'questionanswercount';
-
-                                                            let questionPix = document.createElement('i');
-                                                            questionPix.classList =
-                                                                'icon fa fa-comment fa-fw questionanswercount';
-                                                            questionPix.setAttribute('aria-hidden', 'true');
-
-                                                            let repliesButton = document.createElement('button');
-                                                            repliesButton.type = 'button';
-                                                            repliesButton.className = 'question-replies-button';
-                                                            repliesButton.setAttribute('aria-label', M.util.get_string('answers',
-                                                                'pdfworkspace') + ': ' + question.answercount);
-                                                            repliesButton.title = repliesButton.getAttribute('aria-label');
-                                                            repliesButton.appendChild(questionPix);
-                                                            repliesButton.appendChild(questionAnswercount);
-
-                                                            let iconWrapper = document.createElement('div');
-                                                            iconWrapper.className = 'icon-wrapper';
-
-                                                            if (question.solved != 0) {
-                                                                let solvedPix = document.createElement('i');
-                                                                solvedPix.classList =
-                                                                    'icon fa fa-lock fa-fw solvedicon';
-                                                                solvedPix.title = M.util.get_string(
-                                                                    'questionSolved',
-                                                                    'pdfworkspace'
-                                                                );
-                                                                iconWrapper.appendChild(solvedPix);
-                                                            }
-
-                                                            iconWrapper.appendChild(repliesButton);
-
-                                                            questionWrapper.style.position = 'relative';
-                                                            questionWrapper.appendChild(questionVisibility); 
-                                                            questionWrapper.appendChild(questionText);
-                                                            questionWrapper.appendChild(iconWrapper);
-
-                                                            container.appendChild(questionWrapper);
-                                                            (function (questionObj, questionDOM) {
-                                                                questionDOM.onclick = function (e) {
-                                                                    const morelink = e.target.closest('.morelink');
-                                                                    if (morelink && questionDOM.contains(morelink)) {
-                                                                        e.preventDefault();
-                                                                        const expanded = morelink.getAttribute('aria-expanded') !== 'true';
-                                                                        const text = questionDOM.querySelector('.more #content');
-                                                                        const replacement = questionDOM.querySelector(expanded ?
-                                                                            '.more .completeContent' : '.more .clippedContent');
-                                                                        if (text && replacement) {
-                                                                            text.innerHTML = replacement.innerHTML;
-                                                                        }
-                                                                        morelink.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-                                                                        morelink.classList.toggle('less', expanded);
-                                                                        const icon = morelink.querySelector('.fa');
-                                                                        icon.classList.toggle('fa-chevron-down', !expanded);
-                                                                        icon.classList.toggle('fa-chevron-up', expanded);
-                                                                        morelink.querySelector('.morelink-label').textContent = M.util.get_string(
-                                                                            expanded ? 'showless' : 'showmore', 'pdfworkspace');
-                                                                        return;
-                                                                    }
-                                                                    if (
-                                                                        questionObj.page !== undefined &&
-                                                                        questionObj.page !== $('#currentPage').val()
-                                                                    ) {
-                                                                        $('#content-wrapper').scrollTop(
-                                                                            document.getElementById(
-                                                                                'pageContainer' + questionObj.page
-                                                                            ).offsetTop
-                                                                        );
-                                                                    }
-                                                                    (function scrollToAnnotation(
-                                                                        annotationid,
-                                                                        pageNumber
-                                                                    ) {
-                                                                        let target = $(
-                                                                            '[data-pdf-annotate-id=' +
-                                                                                annotationid +
-                                                                                ']'
-                                                                        )[0];
-                                                                        // if scrolled to a different page (see a few lines above) and page isn't loaded yet; wait and try again
-                                                                        if (target === undefined) {
-                                                                            setTimeout(function () {
-                                                                                scrollToAnnotation(
-                                                                                    annotationid,
-                                                                                    pageNumber
-                                                                                );
-                                                                            }, 200);
-                                                                        } else {
-                                                                            _event.fireEvent(
-                                                                                'annotation:click',
-                                                                                target
-                                                                            );
-                                                                            var targetDiv = $(
-                                                                                '[data-target-id=' + annotationid + ']'
-                                                                            )[0];
-                                                                            var contentWrapper = $('#content-wrapper');
-                                                                            if (pageNumber === undefined) {
-                                                                                pageNumber = $('#currentPage').val();
-                                                                            }
-                                                                            var pageOffset = document.getElementById(
-                                                                                'pageContainer' + pageNumber
-                                                                            ).offsetTop;
-                                                                            contentWrapper.scrollTop(
-                                                                                pageOffset + targetDiv.offsetTop - 100
-                                                                            );
-                                                                            contentWrapper.scrollLeft(
-                                                                                targetDiv.offsetLeft -
-                                                                                    contentWrapper.width() +
-                                                                                    100
-                                                                            );
-                                                                        }
-                                                                    })(questionObj.annotationid, questionObj.page);
-                                                                };
-                                                            })(question, questionWrapper);
+                                                                'chat-message comment-list-item questions questions-private';
+                                                        } else if (questionChannel === 'protected' || questionChannel === 'targeted') {
+                                                            const teacherChannel = questionChannel === 'protected';
+                                                            questionWrapper.classList.add(teacherChannel ?
+                                                                'questions-teacher' : 'questions-targeted');
                                                         }
-                                                        // comment overview column
-                                                        //_shortText.mathJaxAndShortenText('.more', 4);
-                                                        _shortText.shortenTextDynamic(null, '.more', 4);
+                                                        const key = Number(question.annotationid);
+                                                        questionWrapper.style.order = Number(id) * 2;
+                                                        if (Number(composer.dataset.noteFor) === key) {
+                                                            composer.style.order = Number(id) * 2 + 1;
+                                                        }
+                                                        buildBubble(questionWrapper, question, questionVisibility, questionChannel, notes);
+                                                        container.appendChild(questionWrapper);
+                                                        if (notes.pending?.id === key) {
+                                                            const {comment} = notes.pending;
+                                                            notes.pending = null;
+                                                            questionWrapper.revealNote(comment, true);
+                                                        }
                                                     }
                                                 }
                                             },
@@ -10594,6 +9972,7 @@ export async function init(
                                  * @return {undefined}
                                  */
                                 function renderAllQuestions(documentId) {
+                                    const version = ++listVersion;
                                     _PDFJSAnnotate2.default
                                         .getStoreAdapter()
                                         .getQuestions(documentId)
@@ -10601,6 +9980,8 @@ export async function init(
                                             function (questions) {
                                                 let container = document.querySelector('.comment-list-container');
                                                 let title = $('#comment-wrapper > h4')[0];
+                                                if (version !== listVersion) { return; }
+                                            if (editingNote()) { notes.busy(); return; }
                                                 title.textContent = M.util.get_string('allquestionstitle', 'pdfworkspace');
 
                                                 container.innerHTML = '';
@@ -10612,15 +9993,7 @@ export async function init(
                                                 var button2 = document.getElementById('questionsOnThisPage'); // to be found in index.mustache template
                                                 button2.style.display = 'inline';
                                                 let visibilityButtons = document.querySelector('.comment-visibility');
-                                                visibilityButtons.style.display = 'none';
-
-                                                if (
-                                                    document.querySelector('.comment-list-form').style.display !==
-                                                    'none'
-                                                ) {
-                                                    document.querySelector('.comment-list-form').style.display = 'none';
-                                                }
-
+                                                visibilityButtons.style.display = '';
                                                 if (questions.length < 1) {
                                                     container.innerHTML = M.util.get_string(
                                                         'noquestions_view',

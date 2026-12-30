@@ -1190,3 +1190,385 @@
     display: block;
     margin-top: .5rem;
 }
+
+/* Keep the same comment controls, focus order and toggle in both layouts. */
+.path-mod-pdfworkspace #pdfworkspace_index #body-wrapper {
+    height: clamp(32rem, 80vh, 75rem);
+    position: relative;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index #content-wrapper {
+    position: relative;
+    min-width: 0;
+    padding-inline: 8px;
+    scrollbar-gutter: stable;
+    overflow-anchor: none;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index #viewer .page {
+    margin: 0 auto 10px;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index #viewer .page[data-loaded="false"] {
+    /* Uninitialised SVGs and canvases otherwise reserve 300px on narrow screens. */
+    overflow: hidden;
+    width: 100%;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper {
+    padding: 0;
+    position: static;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper > h4 {
+    margin: 14px 58px 12px 14px;
+    min-height: 24px;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index :is(.pdfworkspace-sidebar-toggle, .pdfworkspace-quick-comment) {
+    position: absolute;
+    z-index: 45;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid #cfc7de;
+    color: var(--pdf-ui-accent);
+    background-color: white;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index .pdfworkspace-sidebar-toggle {
+    right: 10px;
+    top: 7px;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index .pdfworkspace-quick-comment {
+    background-color: var(--pdf-ui-accent-soft);
+    font-size: 20px;
+    touch-action: manipulation;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index .pdfworkspace-quick-comment .fa-plus {
+    position: absolute;
+    top: 11px;
+    color: white;
+    font-size: 11px;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index :is(.pdfworkspace-sidebar-toggle, .pdfworkspace-quick-comment) i {
+    pointer-events: none;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index :is(.pdfworkspace-sidebar-toggle, .pdfworkspace-quick-comment):hover {
+    background-color: #e4dbee;
+    border-color: var(--pdf-ui-accent);
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index :is(.pdfworkspace-sidebar-toggle, .pdfworkspace-quick-comment):focus-visible {
+    outline: 2px solid var(--pdf-ui-accent);
+    outline-offset: 2px;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index #body-wrapper.is-collapsed {
+    flex-wrap: nowrap;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index .is-collapsed #content-wrapper {
+    flex: 1 1 0;
+    max-width: none;
+    height: 100%;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index .is-collapsed #comment-wrapper {
+    flex: 0 0 56px;
+    max-width: 56px;
+    height: 100%;
+    padding-top: 50px;
+    overflow-x: hidden;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index .is-collapsed #comment-nav,
+.path-mod-pdfworkspace #pdfworkspace_index .is-collapsed #comment-nav .comment-visibility {
+    display: flex !important;
+    flex-flow: column nowrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0 auto;
+    width: fit-content;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index .is-collapsed #comment-nav button {
+    width: 34px;
+    padding: 4px;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index .is-collapsed #comment-nav .spacer {
+    width: 24px;
+    height: 1px;
+    margin: 2px 0;
+}
+
+/* The editor remains mounted, including an unsent draft and its audience. */
+.path-mod-pdfworkspace #pdfworkspace_index .pdfworkspace-quick-comment[hidden],
+.path-mod-pdfworkspace #pdfworkspace_index .is-collapsed #comment-wrapper > :is(h4, .pdfworkspace-audience, .pdfworkspace-comment-list),
+.path-mod-pdfworkspace #pdfworkspace_index .is-collapsed #comment-nav #searchForm {
+    display: none !important;
+}
+
+@media (max-width: 991px) {
+    .path-mod-pdfworkspace #pdfworkspace_index #body-wrapper:not(.is-collapsed) #content-wrapper {
+        flex: 0 0 calc(100% - 56px);
+        max-width: calc(100% - 56px);
+    }
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index .pdfworkspace-surface {
+    position: relative;
+    transform-origin: 0 0;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index #viewer .page[data-turn]:not([data-turn="0"]) {
+    overflow: clip;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index #toolbarContent #pdfworkspace-turn {
+    align-self: center;
+    width: 36px;
+    height: 34px;
+    padding: 5px 6px;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index #pdfworkspace-turn svg {
+    display: block;
+    flex: none;
+    /* The sheet spans y=6..22. Align its centre at 14 with the 24-unit viewBox centre. */
+    transform: translateY(-8.333333%);
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index #pdfworkspace-turn svg,
+.path-mod-pdfworkspace #pdfworkspace_index #overlay-rect {
+    pointer-events: none;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index .pdfworkspace-selected {
+    outline: 2px solid var(--pdf-ui-accent);
+    outline-offset: 3px;
+    filter: drop-shadow(0 0 2px white) drop-shadow(0 0 2px var(--pdf-ui-accent));
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index .cursor-edit .pdfworkspace-selected {
+    outline: none;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index :is(.cursor-pen, .cursor-area) #viewer {
+    touch-action: none;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index #toolbarContent select.scale {
+    position: relative;
+    pointer-events: auto;
+    cursor: pointer;
+    z-index: 1;
+}
+
+/* Full viewer annotation sidebar. */
+.path-mod-pdfworkspace #pdfworkspace_index .pw-bubble { --channel:#1965a9; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-reading-size {
+    display:flex; align-items:center; gap:0; margin:0 12px 12px; padding-bottom:12px;
+    border-bottom:1px solid var(--pdf-ui-border); font-size:14px; flex-wrap:wrap;
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-reading-size > span { margin-right:auto; padding-right:6px; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-reading-size :is(button, output) {
+    display:inline-flex; align-items:center; justify-content:center; min-width:36px; min-height:34px;
+    color:var(--pdf-ui-ink); background:white; padding:3px 7px; border:1px solid #c5bcd7; margin-left:-1px;
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-reading-size button:first-of-type { border-radius:7px 0 0 7px; font-size:13px; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-reading-size button:last-of-type { border-radius:0 7px 7px 0; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-reading-size button[data-size="1"] { font-size:18px; font-weight:600; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-reading-size button:disabled { opacity:.55; }
+.path-mod-pdfworkspace #pdfworkspace_index .is-collapsed .pw-reading-size, .path-mod-pdfworkspace #pdfworkspace_index [hidden].pw-count, .path-mod-pdfworkspace #pdfworkspace_index .pw-bubble [hidden],
+.path-mod-pdfworkspace #pdfworkspace_index .pw-add-note[hidden], .path-mod-pdfworkspace #pdfworkspace_index #pdfworkspace-threads:has(.comment-list-form:not([style*="none"])) :is(.pw-add-note,.pw-pin-hint) { display:none; }
+.path-mod-pdfworkspace #pdfworkspace_index #comment-nav button.comment-visibility-button { position:relative; overflow:visible; min-height:34px; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-count {
+    position:absolute; top:-3px; right:-4px; background:#592082; color:white; border:1px solid white;
+    padding:0 3px; min-width:17px; font:600 11px/15px system-ui; border-radius:12px; pointer-events:none;
+}
+.path-mod-pdfworkspace #pdfworkspace_index .comment-public .pw-count { background:#165f9f; }
+.path-mod-pdfworkspace #pdfworkspace_index .comment-private .pw-count { background:#944400; }
+.path-mod-pdfworkspace #pdfworkspace_index .comment-teacher .pw-count { background:#72328f; }
+.path-mod-pdfworkspace #pdfworkspace_index .comment-targeted .pw-count { background:#126147; }
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper .pw-bubble.questions:not(.page) {
+    display:block; float:none; width:auto; padding:9px 12px; margin:0 12px 12px;
+    background:color-mix(in srgb,var(--channel) 6%,white);
+    border:1px solid color-mix(in srgb,var(--channel) 44%,white);
+    font-size:var(--pw-size); line-height:1.4; color:var(--pdf-ui-ink); overflow:visible; cursor:auto; min-height:0;
+}
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper .pw-bubble.questions-private { --channel:#a85400; }
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper .pw-bubble.questions-teacher { --channel:#802cb1; }
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper .pw-bubble.questions-targeted { --channel:#076a4b; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-head { display:grid; grid-template-columns:minmax(0,1fr) 32px; position:relative; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-bubble :is(.pw-disclose,.pw-menu,.pw-open,.pw-locate) {
+    background:transparent; color:inherit; border:0; padding:0; margin:0; min-height:32px; font-size:inherit;
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-disclose {
+    display:grid; grid-template-columns:22px minmax(0,1fr) 26px 49px; align-items:center;
+    text-align:start; gap:4px; width:100%;
+}
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper .pw-bubble.questions .pw-disclose .question-audience-icon {
+    position:static; color:var(--channel) !important; height:auto; width:auto; font-size:17px; line-height:1; text-align:center;
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-author, .path-mod-pdfworkspace #pdfworkspace_index .pw-preview { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; min-width:0; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-author { font-weight:700; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-preview { cursor:pointer; padding:2px 0; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-direction, .path-mod-pdfworkspace #pdfworkspace_index .pw-clock { font-size:14px; text-align:center; font-variant-numeric:tabular-nums; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-menu { text-align:center; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-dots { font-size:17px; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-actions, .path-mod-pdfworkspace #pdfworkspace_index .pw-fullname {
+    position:absolute; top:100%; right:0; z-index:30; border:1px solid var(--pdf-ui-border);
+    border-radius:7px; padding:6px; background:white; color:var(--pdf-ui-ink); font-size:14px;
+    box-shadow:0 4px 12px #29143e20; overflow-wrap:anywhere; max-width:100%;
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-fullname { display:none; left:0; right:auto; top:auto; bottom:100%; pointer-events:none; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-disclose:is(:focus-visible,:hover) ~ .pw-fullname:not([hidden]) { display:block; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-actions button { display:block; width:100%; text-align:start; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-body { overflow-wrap:anywhere; padding-top:4px; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-body img { max-width:100%; height:auto; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-content { display:block; overflow:auto; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-content p { font-size:inherit; margin-bottom:.4em; }
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper .pw-bubble.questions .icon-wrapper {
+    display:flex; width:100%; position:static; gap:8px; justify-content:flex-end; padding-top:4px;
+}
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper .pw-bubble.questions .questionanswercount { color:var(--pdf-ui-accent) !important; font-size:14px; }
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper .chat-message:not(.questions) .chat-message-text { font-size:var(--pw-size); }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-add-note {
+    display:block; width:calc(100% - 24px); margin:12px; min-height:42px; padding:6px;
+    border:1px solid var(--pdf-ui-accent); border-radius:8px; background:white; color:var(--pdf-ui-accent);
+    font-size:16px; font-weight:600;
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-pin-hint { margin:12px; font-size:14px; }
+.path-mod-pdfworkspace #pdfworkspace_index :is(.pw-bubble,.pw-reading-size) button:focus-visible, .path-mod-pdfworkspace #pdfworkspace_index .pw-add-note:focus-visible {
+    outline:2px solid var(--pdf-ui-accent); outline-offset:1px; z-index:1;
+}
+.path-mod-pdfworkspace #pdfworkspace_index :is(.pw-bubble,.pw-reading-size) button:hover, .path-mod-pdfworkspace #pdfworkspace_index .pw-add-note:hover { background:#5020810d; }
+
+/* Keep the editor mounted while the list changes. The separator shares the page's resize observer. */
+.path-mod-pdfworkspace #pdfworkspace_index .pw-resizer { display:none; }
+@media (min-width:992px) {
+    .path-mod-pdfworkspace #pdfworkspace_index #body-wrapper:not(.is-collapsed) #content-wrapper {
+        flex:0 0 calc(100% - var(--pw-width)); max-width:calc(100% - var(--pw-width));
+    }
+    .path-mod-pdfworkspace #pdfworkspace_index #body-wrapper:not(.is-collapsed) #comment-wrapper {
+        flex:0 0 var(--pw-width); max-width:var(--pw-width);
+    }
+    .path-mod-pdfworkspace #pdfworkspace_index #body-wrapper:not(.is-collapsed) .pw-resizer {
+        position:absolute; inset-block:0; right:calc(var(--pw-width) - 7px); z-index:42;
+        display:grid; place-items:center; width:14px; padding:0; cursor:ew-resize; touch-action:none;
+    }
+    .path-mod-pdfworkspace #pdfworkspace_index .pw-resizer span {
+        width:12px; height:48px; border:1px solid var(--pdf-ui-border); border-radius:8px;
+        background:white radial-gradient(circle,var(--pdf-ui-accent) 1.6px,transparent 2px) center / 100% 9px;
+    }
+    .path-mod-pdfworkspace #pdfworkspace_index .pw-resizer:is(:focus-visible,:hover), .path-mod-pdfworkspace #pdfworkspace_index .pw-resizing .pw-resizer { outline:0; background:#50208118; }
+    .path-mod-pdfworkspace #pdfworkspace_index .pw-resizer:is(:focus-visible,:hover) span { outline:2px solid var(--pdf-ui-accent); }
+    .path-mod-pdfworkspace #pdfworkspace_index .pw-resizing { user-select:none; }
+}
+.path-mod-pdfworkspace #pdfworkspace_index #pdfworkspace-threads { display:flex; flex-direction:column; }
+.path-mod-pdfworkspace #pdfworkspace_index #pdfworkspace-threads .comment-list-container { display:contents; }
+.path-mod-pdfworkspace #pdfworkspace_index #pdfworkspace-threads :is(.pw-add-note,.pw-pin-hint) { order:2147483647; }
+.path-mod-pdfworkspace #pdfworkspace_index #pdfworkspace-threads [hidden] { display:none !important; }
+.path-mod-pdfworkspace #pdfworkspace_index #pdfworkspace-threads .pw-bubble { min-width:0; }
+.path-mod-pdfworkspace #pdfworkspace_index #pdfworkspace-threads .pw-bubble .chat-message-text {
+    display:block; float:none; padding:0; margin:0; width:100%; min-width:0; font-size:inherit; overflow:auto;
+}
+.path-mod-pdfworkspace #pdfworkspace_index #pdfworkspace-threads .pw-body :is(p,li) { font-size:inherit; margin-bottom:.35em; }
+.path-mod-pdfworkspace #pdfworkspace_index #pdfworkspace-threads .wrappervotessolved {
+    display:flex; align-items:center; gap:4px; padding:0; margin:0; float:none; width:auto; font-size:14px;
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-body .edited { font-size:13px; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-body .edited:empty, .path-mod-pdfworkspace #pdfworkspace_index .pw-body .solved:empty { display:none; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-actions { width:max-content; max-height:18rem; overflow:auto; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-bubble .pw-actions :is(.dropdown-item,.pw-locate) {
+    display:flex; align-items:center; gap:6px; white-space:normal; padding:5px 8px; color:inherit;
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-actions form { margin:0; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-reply-icon { color:var(--channel); text-align:center; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-reply-bar, .path-mod-pdfworkspace #pdfworkspace_index .pw-response {
+    margin:6px -12px 0; padding:6px 12px 0;
+    border-top:1px solid color-mix(in srgb,var(--channel) 25%,white);
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-response:last-child { padding-bottom:0; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-reply-bar {
+    display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between;
+    color:var(--channel); font-size:14px;
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-bubble :is(.pw-toggle-all,.pw-respond,.pw-reply-total) {
+    background:transparent; color:var(--pdf-ui-accent); border:0; padding:3px 4px; border-radius:5px;
+    min-height:32px; font-size:14px;
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-composer {
+    --channel:#145f9c;
+    padding:12px; margin:0 12px 12px; border-radius:12px;
+    border:1px solid color-mix(in srgb,var(--channel) 45%,white);
+    background:color-mix(in srgb,var(--channel) 5%,white);
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-composer[data-channel="protected"] { --channel:#802cb1; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-composer[data-channel="targeted"] { --channel:#076a4b; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-composer[data-channel="private"] { --channel:#a85400; }
+.path-mod-pdfworkspace #pdfworkspace_index #pw-compose-title { color:var(--channel); font-size:var(--pw-size); font-weight:700; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-composer .pdfworkspace-audience { font-size:14px; margin:8px 0; }
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper #comment-list-form { padding:0; }
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper #pdfworkspace-threads :is(.comment-list-form,.edit-comment-form) .tox.tox-tinymce {
+    min-height:150px; height:180px !important; max-width:100%;
+}
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper #pdfworkspace-threads :is(.comment-list-form,.edit-comment-form) input[type=submit],
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper #pdfworkspace-threads :is(.comment-list-form,.edit-comment-form) input[type=reset] {
+    width:auto; padding:6px 12px; margin:6px 4px 0 0;
+}
+
+.path-mod-pdfworkspace #pdfworkspace_index .pw-bubble .pw-actions button .pw-action-icon {
+    display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px;
+    flex:0 0 18px; margin:0; font-size:15px; object-fit:contain; color:inherit;
+}
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper .pw-bubble .pw-response.mark,
+.path-mod-pdfworkspace #pdfworkspace_index #comment-wrapper .pw-bubble .pw-note.mark {
+    outline:2px solid var(--channel); background:transparent;
+}
+
+/* The centre column stays on the centre line regardless of vote count or translated action length. */
+.path-mod-pdfworkspace #pdfworkspace_index :is(.pw-note,.pw-response) { container-type:inline-size; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-footer:not(:empty) {
+    display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    gap:4px; align-items:center; min-height:32px; font-size:14px; line-height:1.25;
+}
+.path-mod-pdfworkspace #pdfworkspace_index #pdfworkspace-threads .pw-footer .wrappervotessolved { grid-column:1; grid-row:1; justify-self:start; }
+.path-mod-pdfworkspace #pdfworkspace_index #pdfworkspace-threads .pw-footer .comment-like-a { margin:0; min-height:30px; min-width:28px; padding:2px; }
+.path-mod-pdfworkspace #pdfworkspace_index #pdfworkspace-threads .pw-footer .countVotes { margin:0; padding:0; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-bubble .pw-footer .pw-respond, .path-mod-pdfworkspace #pdfworkspace_index .pw-footer .pw-badge {
+    display:inline-flex; gap:5px; align-items:center; justify-content:center;
+    padding:3px 6px; border:1px solid transparent; margin:0; font-size:14px; font-weight:600; line-height:1.25;
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-footer .pw-badge {
+    grid-column:2; grid-row:1; background:#e4f4eb; color:#145d3c; border-color:#9fcab2; border-radius:12px;
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-footer .pw-badge[data-status=notequestion] { background:#eaf3ff; border-color:#a6c4e7; color:#104f8e; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-footer .pw-jump { font-size:11px; transform:rotate(-45deg); }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-bubble .pw-footer .pw-respond { grid-column:3; grid-row:1; justify-self:end; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-footer .pw-symbol { font-size:15px; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-footer button.pw-badge:hover { background:#d0ebdb; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-bubble .pw-reply-bar { gap:2px; padding-top:2px; margin-top:4px; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-bubble .pw-reply-bar .pw-reply-total {
+    display:inline-flex; gap:8px; align-items:center; font-weight:700; color:var(--channel);
+}
+.path-mod-pdfworkspace #pdfworkspace_index .pw-reply-direction { font-size:12px; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-bubble .pw-response { margin-top:2px; padding-top:6px; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-ask { display:inline-flex; gap:8px; align-items:center; font-size:14px; margin:0 0 8px; cursor:pointer; }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-ask input { width:16px; height:16px; accent-color:var(--pdf-ui-accent); }
+.path-mod-pdfworkspace #pdfworkspace_index .pw-ask input:focus-visible { outline:2px solid var(--pdf-ui-accent); outline-offset:2px; }
+@container (max-width: 325px) {
+    .path-mod-pdfworkspace #pdfworkspace_index .pw-footer .pw-caption { display:none; }
+    .path-mod-pdfworkspace #pdfworkspace_index .pw-bubble .pw-footer .pw-respond { min-width:32px; }
+    .path-mod-pdfworkspace #pdfworkspace_index .pw-footer .pw-badge { min-height:28px; }
+}

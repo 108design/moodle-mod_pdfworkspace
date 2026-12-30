@@ -285,6 +285,7 @@ final class restricted_documents {
                     ['restrictedid' => $id, 'pdfworkspaceid' => $document->pdfworkspaceid])) {
                 $storage->delete_area_files($context->id, 'mod_pdfworkspace', pdf_check::REPORT, $docid);
                 document_removal::delete_discussion($context, $document->pdfworkspaceid, $docid);
+                $DB->delete_records('pdfworkspace_page_turns', ['documentid' => $docid]);
                 $DB->delete_records('pdfworkspace_documents', ['id' => $docid, 'restrictedid' => $id]);
             }
             restricted_markings::delete_document($document->id);

@@ -11,7 +11,7 @@ For Moodle installations using the split web directory, the plugin belongs in
 `public/mod/pdfworkspace`. See Moodle's
 [plugin installation guide](https://docs.moodle.org/en/Installing_contributed_modules_or_plugins).
 
-## Working with documents and comments
+## Working with documents and notes
 
 Choose a document tab, select an annotation tool and mark the PDF. A marking can
 stand on its own or start a comment thread. The activity settings control which
@@ -23,6 +23,34 @@ tagged PDFs, the viewer uses the reading order and headings defined in the file
 where possible. Fullscreen returns to the previous focus when closed with Escape.
 
 People with document-management permission can change the displayed document names.
+
+### Adjust the page and the sidebar
+
+With **Automatic** zoom, portrait pages fit the available width and landscape
+pages fit the view. Choose a fixed zoom for a closer look. Rotate a sideways page
+in 90° steps. Moodle remembers the rotation for your account, page and PDF version
+across devices. The original PDF stays unchanged.
+
+Collapse the sidebar to read with just the channel icons in view. Their counts
+include only notes you can see on the current page. On a wide screen, drag the
+divider or focus it and use the arrow keys. Double-click or press Home to restore
+the initial width. Adjust the note text with **A−** and **A+**. This browser
+remembers your width and text size for your account.
+
+### Add a note or ask a question
+
+Select the speech bubble beside a new marking, or choose **Add note** and place a
+pin. Check the audience before saving. Where markings overlap, click once to select
+the top one. Drag to draw with the active drawing tool.
+
+Choose **Mark as a question** on a shared note or use its three-dot menu later.
+Private notes stay out of the questions overview. Select the reply count to read
+the discussion. **Expand all** opens every reply. Replies refer to the original
+note, and you can still answer when its text is collapsed.
+
+Teachers can mark answers as correct. The author can also use **Mark as resolved**
+without selecting a correct answer. If a correct answer is available, choose
+**Resolved** to jump to the first one.
 
 ### Find documents in large workspaces
 
