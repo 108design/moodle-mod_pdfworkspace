@@ -84,6 +84,8 @@ final class lecturer_restore_test extends \advanced_testcase {
         $this->assertEquals(0, $record->lecturerenabled);
         $this->assertEquals(0, $record->otherlectureraccess);
         $this->assertEquals(0, $DB->count_records('pdfworkspace_lecturers'));
-        $this->assertEquals(2026120100, get_config('mod_pdfworkspace', 'version'));
+        $this->assertTrue($manager->table_exists(new \xmldb_table('pdfworkspace_page_turns')));
+        $this->assertTrue($manager->field_exists(new \xmldb_table('pdfworkspace_comments'), new \xmldb_field('askquestion')));
+        $this->assertEquals(2026123006, get_config('mod_pdfworkspace', 'version'));
     }
 }
